@@ -687,9 +687,16 @@ export function saveProfile(profile: PatientProfile): PatientProfile {
 
 export function bulkImportReadings(
   incoming: BPReading[],
-  mode: 'merge' | 'replace'
-): { importedCount: number; skippedDuplicates: number; state: AppDataState } {
+  mode: 'merge' | 'replace',
+  incomingMedications: { name: string; dosage: string; scheduleTimes?: string[] }[] = []
+): {
+  importedCount: number;
+  importedMedicationsCount: number;
+  skippedDuplicates: number;
+  state: AppDataState;
+} {
   let importedCount = 0;
+  let importedMedicationsCount = 0;
   let skippedDuplicates = 0;
 
   runInTransaction((db) => {
@@ -746,13 +753,71 @@ export function bulkImportReadings(
       importedCount += 1;
     }
 
-    if (importedCount > 0) {
+    if (incomingMedications.length > 0) {
+      const existingMedRows = db.prepare('SELECT name, dosage FROM medications').all();
+      const medKeys = new Set<string>(
+        existingMedRows.map(
+          (row) => `${String(row.name).trim().toLowerCase()}|${String(row.dosage).trim().toLowerCase()}`
+        )
+      );
+      const insertMed = db.prepare(
+        `INSERT INTO medications (
+          id, name, dosage, purpose, schedule_times_json, instructions,
+          prescriber, start_date, status
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`
+      );
+      const insertChange = db.prepare(
+        `INSERT INTO medication_changes (
+          id, medication_id, medication_name, change_type, effective_date,
+          previous_dosage, new_dosage, previous_schedule, new_schedule, reason, recorded_at
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
+      );
+      const todayKey = new Date().toISOString().slice(0, 10);
+      const nowIso = new Date().toISOString();
+
+      for (const m of incomingMedications) {
+        const key = `${m.name.trim().toLowerCase()}|${m.dosage.trim().toLowerCase()}`;
+        if (!m.name.trim() || medKeys.has(key)) continue;
+        medKeys.add(key);
+
+        const medId = `med-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
+        const scheduleTimes = m.scheduleTimes && m.scheduleTimes.length > 0 ? m.scheduleTimes : ['08:00'];
+        insertMed.run(
+          medId,
+          m.name.trim(),
+          m.dosage.trim() || 'As prescribed',
+          'Imported medication',
+          JSON.stringify(scheduleTimes),
+          '',
+          '',
+          todayKey,
+          'active'
+        );
+        insertChange.run(
+          `chg-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+          medId,
+          m.name.trim(),
+          'started',
+          todayKey,
+          'None',
+          m.dosage.trim() || 'As prescribed',
+          null,
+          scheduleTimes.join(', '),
+          'Extracted from imported file',
+          nowIso
+        );
+        importedMedicationsCount += 1;
+      }
+    }
+
+    if (importedCount > 0 || importedMedicationsCount > 0) {
       db.prepare('UPDATE patient_profile SET is_sample_data = 0 WHERE id = 1').run();
     }
   });
 
   return {
     importedCount,
+    importedMedicationsCount,
     skippedDuplicates,
     state: getFullState(),
   };

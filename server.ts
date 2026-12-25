@@ -281,7 +281,11 @@ async function startServer() {
   // Bulk readings import (from CSV or JSON reading arrays)
   app.post('/api/readings/import', (req: Request, res: Response) => {
     try {
-      const body = (req.body ?? {}) as { readings?: unknown[]; mode?: string };
+      const body = (req.body ?? {}) as {
+        readings?: unknown[];
+        medications?: unknown[];
+        mode?: string;
+      };
       if (!Array.isArray(body.readings) || body.readings.length === 0) {
         res.status(400).json({ error: 'No valid readings provided for import.' });
         return;
@@ -309,9 +313,23 @@ async function startServer() {
         return;
       }
 
-      const result = bulkImportReadings(validated, mode);
+      const validatedMeds: { name: string; dosage: string; scheduleTimes?: string[] }[] = [];
+      if (Array.isArray(body.medications)) {
+        for (const item of body.medications.slice(0, 200)) {
+          if (!item || typeof item !== 'object') continue;
+          const m = item as Record<string, unknown>;
+          const name = cleanString(m.name, 100);
+          const dosage = cleanString(m.dosage, 60) || 'As prescribed';
+          if (!name) continue;
+          const scheduleTimes = validateScheduleTimes(m.scheduleTimes) ?? undefined;
+          validatedMeds.push({ name, dosage, scheduleTimes });
+        }
+      }
+
+      const result = bulkImportReadings(validated, mode, validatedMeds);
       res.status(201).json({
         importedCount: result.importedCount,
+        importedMedicationsCount: result.importedMedicationsCount,
         skippedDuplicates: result.skippedDuplicates,
         rejectedCount,
         state: result.state,

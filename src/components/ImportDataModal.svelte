@@ -4,6 +4,7 @@
   import {
     downloadCsvTemplate,
     parseImportFile,
+    type ExtractedMedication,
     type ParsedImportResult,
   } from '../utils/importParser';
   import Icon from './Icon.svelte';
@@ -13,8 +14,14 @@
     onClose: () => void;
     onImportReadings: (
       readings: (Omit<BPReading, 'id'> & { id?: string })[],
-      mode: 'merge' | 'replace'
-    ) => Promise<{ importedCount: number; skippedDuplicates: number; rejectedCount: number }>;
+      mode: 'merge' | 'replace',
+      medications?: ExtractedMedication[]
+    ) => Promise<{
+      importedCount: number;
+      importedMedicationsCount: number;
+      skippedDuplicates: number;
+      rejectedCount: number;
+    }>;
     onImportFullBackup: (backup: AppDataState) => Promise<void>;
   }
 
@@ -78,10 +85,18 @@
         await onImportFullBackup(parsedResult.fullBackup);
         successSummary = `Restored full backup (${parsedResult.fullBackup.readings.length} readings and ${parsedResult.fullBackup.medications.length} medications).`;
       } else {
-        const res = await onImportReadings(parsedResult.readings, importMode);
+        const res = await onImportReadings(
+          parsedResult.readings,
+          importMode,
+          parsedResult.medications
+        );
         const dupNote =
           res.skippedDuplicates > 0 ? ` (${res.skippedDuplicates} duplicates skipped)` : '';
-        successSummary = `Imported ${res.importedCount} readings into SQLite${dupNote}.`;
+        const medNote =
+          res.importedMedicationsCount > 0
+            ? ` and ${res.importedMedicationsCount} medication${res.importedMedicationsCount === 1 ? '' : 's'}`
+            : '';
+        successSummary = `Imported ${res.importedCount} readings${medNote} into SQLite${dupNote}.`;
       }
       parsedResult = null;
     } catch (err) {
@@ -218,6 +233,8 @@
                 {parsedResult.readings.length} valid readings
                 {#if parsedResult.kind === 'full-backup' && parsedResult.fullBackup}
                   · {parsedResult.fullBackup.medications.length} medications · {parsedResult.fullBackup.medicationChanges.length} dosage changes
+                {:else if parsedResult.medications && parsedResult.medications.length > 0}
+                  · {parsedResult.medications.length} extracted medication{parsedResult.medications.length === 1 ? '' : 's'}
                 {/if}
                 {#if dateSpanText}
                   · {dateSpanText}
@@ -287,6 +304,20 @@
               </div>
             </button>
           </div>
+
+          {#if parsedResult.medications && parsedResult.medications.length > 0}
+            <div class="flex flex-wrap items-center gap-2 pt-1">
+              <span class="text-xs font-semibold text-slate-600 dark:text-slate-300">
+                Medications detected:
+              </span>
+              {#each parsedResult.medications as med}
+                <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-medium bg-teal-50 dark:bg-teal-950/50 text-[#0F5C6E] dark:text-teal-300 border border-teal-200 dark:border-teal-800">
+                  <span>{med.name}</span>
+                  <span class="opacity-75">{med.dosage}</span>
+                </span>
+              {/each}
+            </div>
+          {/if}
 
           <!-- First 5 rows preview -->
           {#if parsedResult.readings.length > 0}

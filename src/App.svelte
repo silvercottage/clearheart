@@ -268,15 +268,17 @@
 
   async function handleImportReadings(
     readings: (Omit<BPReading, 'id'> & { id?: string })[],
-    mode: 'merge' | 'replace'
+    mode: 'merge' | 'replace',
+    medications?: { name: string; dosage: string; scheduleTimes?: string[] }[]
   ) {
     isSaving = true;
     errorBanner = '';
     try {
-      const res = await importReadingsApi(readings, mode);
+      const res = await importReadingsApi(readings, mode, medications);
       appState = res.state;
       return {
         importedCount: res.importedCount,
+        importedMedicationsCount: res.importedMedicationsCount,
         skippedDuplicates: res.skippedDuplicates,
         rejectedCount: res.rejectedCount,
       };
