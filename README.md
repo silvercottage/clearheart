@@ -1,5 +1,11 @@
 # ClearHeart
 
+[![CI & Docker Release](https://github.com/silvercottage/clearheart/actions/workflows/ci-docker.yml/badge.svg)](https://github.com/silvercottage/clearheart/actions/workflows/ci-docker.yml)
+[![Version](https://img.shields.io/badge/version-0.1.0-0F5C6E)](CHANGELOG.md)
+[![Docker](https://img.shields.io/badge/docker-sgkens%2Fclearheart-2496ED?logo=docker&logoColor=white)](README-docker.md)
+[![Runtime: Bun](https://img.shields.io/badge/runtime-Bun-000000?logo=bun&logoColor=white)](https://bun.sh/)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
+
 **ClearHeart** is a local-first daily blood pressure and heart medication tracker built with **Bun**, **Svelte 5**, **TypeScript**, **Tailwind CSS v4**, **ApexCharts**, **`@staticcanvas/sentinel`**, and **SQLite**.
 
 It gives patients a high-contrast log for daily pills and readings, while giving family carers and clinicians trend charts, dosage-change impact comparisons, and printable appointment reports.
@@ -151,3 +157,9 @@ docker run -d \
 ## Medical Disclaimer
 
 ClearHeart is a personal tracking and organisation tool for recording home blood pressure measurements and preparing appointment summaries. It is not a medical device and does not provide medical advice — consult a qualified physician before changing any medication or treatment plan.
+
+---
+
+## License
+
+[MIT](LICENSE) © 2026 Garvey K. Snow
