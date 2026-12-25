@@ -1,12 +1,12 @@
 # Running ClearHeart with Docker
 
-ClearHeart ships with a multi-stage Alpine Linux [Dockerfile](Dockerfile) (`oven/bun:1-alpine`, non-root `bun` user) and [docker-compose.yml](docker-compose.yml) with persistent SQLite storage.
+ClearHeart uses a multi-stage Alpine Linux [Dockerfile](Dockerfile) (`oven/bun:1-alpine`, non-root `bun` user) and [docker-compose.yml](docker-compose.yml) with SQLite persisted to `./data/clearheart.sqlite`.
 
 ---
 
 ## Quick Start (Docker Hub Image)
 
-Pull and run the published image (`sgkens/clearheart`):
+Create the local `data` directory first so it is owned by your user and writable by the container, then start `sgkens/clearheart:latest`:
 
 ```bash
 mkdir -p data
@@ -22,25 +22,34 @@ Open **http://localhost:3000** in your browser.
 
 ---
 
-## Using Docker Compose (Build from Source)
+## Using Docker Compose
+
+[docker-compose.yml](docker-compose.yml) defines a named volume `clearheart_data` configured as a local bind mount (`driver: local`, `type: none`, `o: bind`, `device: ./data`).
+
+Because `device: ./data` must exist on the host before Docker mounts it, create `./data` first:
 
 ```bash
-# Build and start in the background (persists SQLite to ./data/clearheart.sqlite)
 mkdir -p data
 docker compose up -d --build
+```
 
+Useful Compose commands:
+
+```bash
 # View container logs
 docker compose logs -f clearheart
 
-# Stop the container (SQLite data remains in ./data/)
+# Stop the container (SQLite data stays in ./data/clearheart.sqlite)
 docker compose down
 ```
 
-Override the host port if needed:
+To expose a different host port:
 
 ```bash
 PORT=8080 docker compose up -d
 ```
+
+> **Permissions note:** The container runs as the `bun` user (UID `1000`). If your host user has a different UID and SQLite reports a read-only database error on startup, run `chown 1000:1000 data`.
 
 ---
 
@@ -50,9 +59,9 @@ PORT=8080 docker compose up -d
 docker build -t sgkens/clearheart:latest .
 ```
 
-The `Dockerfile` uses two stages on `oven/bun:1-alpine`:
-1. **Builder**: installs dependencies with `bun install --frozen-lockfile` and builds the Vite/Svelte production bundle into `dist/`.
-2. **Runner**: installs production dependencies only (`--production`), copies `dist/`, `server.ts`, `server/`, and shared types/helpers, creates `/app/data` owned by `bun:bun`, and runs as the non-root `bun` user.
+The [Dockerfile](Dockerfile) runs two stages on `oven/bun:1-alpine`:
+1. **Builder**: runs `bun install --frozen-lockfile` and `bun run build` to compile the Vite/Svelte bundle into `dist/`.
+2. **Runner**: runs `bun install --frozen-lockfile --production`, copies `dist/`, `server.ts`, `server/`, `src/types/`, and server-shared `src/utils/` files, creates `/app/data` owned by `bun:bun`, and starts the server as `USER bun`.
 
 ---
 
@@ -62,28 +71,28 @@ The `Dockerfile` uses two stages on `oven/bun:1-alpine`:
 | --- | --- | --- |
 | `PORT` | `3000` | HTTP port inside the container |
 | `NODE_ENV` | `production` | Serves the compiled `dist/` bundle and SQLite API |
-| Volume `/app/data` | `./data:/app/data` | Bind-mounts local `./data/` so `data/clearheart.sqlite` (and WAL files) persist on the host |
+| Volume `clearheart_data` | `./data` → `/app/data` | Named volume bind-mounted to `./data/` so `data/clearheart.sqlite` and WAL files stay on the host |
 
 ### Health Check
 
-The container exposes `GET /api/health` and includes a built-in `HEALTHCHECK` every 30s (`{"ok":true,"engine":"bun:sqlite"}`).
+`GET /api/health` returns `{"ok":true,"engine":"bun:sqlite"}`. The image includes a 30-second `HEALTHCHECK` against this endpoint.
 
 ### Backup & Restore
 
-- **In the UI**: Go to **Doctor Report → Backup JSON** to export a full JSON archive, or **Import CSV / JSON** to restore it.
-- **Volume backup**: Copy `./data/clearheart.sqlite` directly from your local `./data/` directory while the container is stopped.
+- **From the UI**: Open **Doctor Report → Backup JSON** to export a full JSON archive, or **Import CSV / JSON** to restore one.
+- **From disk**: Stop the container (`docker compose down`) and copy `./data/clearheart.sqlite`.
 
 ---
 
 ## GitHub Actions CI/CD
 
-The workflow in [.github/workflows/ci-docker.yml](.github/workflows/ci-docker.yml):
-- Runs `bun run lint` and `bun run build` on pushes and pull requests to `main` and `develop`.
-- Builds the Alpine Docker image for every run, and pushes multi-arch (`linux/amd64`, `linux/arm64`) images to `sgkens/clearheart` on pushes to `main` or `v*` tags.
+[.github/workflows/ci-docker.yml](.github/workflows/ci-docker.yml):
+- Runs `bun run lint` and `bun run build` on pushes and pull requests targeting `main` and `develop`, as well as `v*` tags.
+- Builds the Alpine image on every run, and pushes multi-arch (`linux/amd64`, `linux/arm64`) images to `sgkens/clearheart` on pushes to `main` or `v*` tags.
 
 ### Required Repository Secret
 
-Configure the following secret in **GitHub → Settings → Secrets and variables → Actions**:
+Add this secret under **GitHub → Settings → Secrets and variables → Actions**:
 
 | Secret | Value |
 | --- | --- |
