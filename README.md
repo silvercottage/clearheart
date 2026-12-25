@@ -78,13 +78,14 @@ ClearHeart ships with a multi-stage `Dockerfile` (`oven/bun:1-alpine`, non-root 
 ### Using Docker Compose (Recommended)
 
 ```bash
-# Build and start in the background
+# Build and start in the background (persists SQLite to ./data/clearheart.sqlite)
+mkdir -p data
 docker compose up -d --build
 
 # View logs
 docker compose logs -f clearheart
 
-# Stop the container (SQLite data remains safely stored in the clearheart_data volume)
+# Stop the container (SQLite data remains safely stored in ./data/)
 docker compose down
 ```
 
@@ -93,11 +94,12 @@ ClearHeart will be available at **http://localhost:3000** (override the host por
 ### Using Plain Docker
 
 ```bash
+mkdir -p data
 docker build -t clearheart .
 docker run -d \
   --name clearheart \
   -p 3000:3000 \
-  -v clearheart_data:/app/data \
+  -v "$(pwd)/data:/app/data" \
   --restart unless-stopped \
   clearheart
 ```
@@ -105,7 +107,7 @@ docker run -d \
 ### Backing Up Your SQLite Data
 
 - **In the UI**: Go to **Doctor Report → Backup JSON** to download a complete JSON archive, or **Import CSV / JSON** to restore it later.
-- **From Docker**: The SQLite database is stored inside the `clearheart_data` volume at `/app/data/clearheart.sqlite`.
+- **From Docker**: The SQLite database is bind-mounted on the host at `./data/clearheart.sqlite`.
 
 ---
 

@@ -9,10 +9,11 @@ ClearHeart ships with a multi-stage Alpine Linux [Dockerfile](Dockerfile) (`oven
 Pull and run the published image (`sgkens/clearheart`):
 
 ```bash
+mkdir -p data
 docker run -d \
   --name clearheart \
   -p 3000:3000 \
-  -v clearheart_data:/app/data \
+  -v "$(pwd)/data:/app/data" \
   --restart unless-stopped \
   sgkens/clearheart:latest
 ```
@@ -24,13 +25,14 @@ Open **http://localhost:3000** in your browser.
 ## Using Docker Compose (Build from Source)
 
 ```bash
-# Build and start in the background
+# Build and start in the background (persists SQLite to ./data/clearheart.sqlite)
+mkdir -p data
 docker compose up -d --build
 
 # View container logs
 docker compose logs -f clearheart
 
-# Stop the container (SQLite data remains in the clearheart_data volume)
+# Stop the container (SQLite data remains in ./data/)
 docker compose down
 ```
 
@@ -60,7 +62,7 @@ The `Dockerfile` uses two stages on `oven/bun:1-alpine`:
 | --- | --- | --- |
 | `PORT` | `3000` | HTTP port inside the container |
 | `NODE_ENV` | `production` | Serves the compiled `dist/` bundle and SQLite API |
-| Volume `/app/data` | `clearheart_data` | Stores `clearheart.sqlite` (WAL mode) |
+| Volume `/app/data` | `./data:/app/data` | Bind-mounts local `./data/` so `data/clearheart.sqlite` (and WAL files) persist on the host |
 
 ### Health Check
 
@@ -69,7 +71,7 @@ The container exposes `GET /api/health` and includes a built-in `HEALTHCHECK` ev
 ### Backup & Restore
 
 - **In the UI**: Go to **Doctor Report → Backup JSON** to export a full JSON archive, or **Import CSV / JSON** to restore it.
-- **Volume backup**: Copy `/app/data/clearheart.sqlite` from the `clearheart_data` Docker volume while the container is stopped.
+- **Volume backup**: Copy `./data/clearheart.sqlite` directly from your local `./data/` directory while the container is stopped.
 
 ---
 

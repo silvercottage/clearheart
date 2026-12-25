@@ -11,7 +11,7 @@ services:
       NODE_ENV: production
       PORT: 3000
     volumes:
-      - clearheart_data:/app/data
+      - ./data:/app/data
     healthcheck:
       test:
         [
@@ -24,7 +24,3 @@ services:
       timeout: 5s
       retries: 3
       start_period: 10s
-
-volumes:
-  clearheart_data:
-    driver: local
