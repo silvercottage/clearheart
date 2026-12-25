@@ -1,0 +1,243 @@
+@import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
+
+@theme {
+  --font-display: "Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif;
+  --font-sans: "DM Sans", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, monospace;
+}
+
+@layer base {
+  html {
+    font-family: var(--font-sans);
+    color: #111C22;
+    background-color: #F7F9FA;
+    scroll-behavior: smooth;
+    color-scheme: light;
+    scrollbar-width: thin;
+    scrollbar-color: #CBD5E1 transparent;
+  }
+
+  html.dark {
+    color: #E6EDF3;
+    background-color: #0B1217;
+    color-scheme: dark;
+    scrollbar-color: #334155 #0B1217;
+  }
+
+  html.large-text {
+    font-size: 18px;
+  }
+
+  h1, h2, h3, h4 {
+    font-family: var(--font-display);
+    text-wrap: balance;
+  }
+
+  .tabular-nums {
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* Custom refined scrollbars for WebKit / Chromium / Safari */
+  *::-webkit-scrollbar {
+    width: 9px;
+    height: 9px;
+  }
+
+  *::-webkit-scrollbar-track {
+    background: transparent;
+  }
+
+  *::-webkit-scrollbar-thumb {
+    background-color: #CBD5E1;
+    border-radius: 9999px;
+    border: 2px solid transparent;
+    background-clip: content-box;
+  }
+
+  *::-webkit-scrollbar-thumb:hover {
+    background-color: #94A3B8;
+  }
+
+  .dark *::-webkit-scrollbar-thumb {
+    background-color: #334155;
+  }
+
+  .dark *::-webkit-scrollbar-thumb:hover {
+    background-color: #475569;
+  }
+
+  /* Clean numeric inputs without obstructive browser spin arrows */
+  input[type='number'].no-spinner {
+    appearance: textfield;
+    -moz-appearance: textfield;
+  }
+
+  input[type='number'].no-spinner::-webkit-outer-spin-button,
+  input[type='number'].no-spinner::-webkit-inner-spin-button {
+    -webkit-appearance: none;
+    margin: 0;
+  }
+}
+
+/* @staticcanvas/sentinel reactive scroll animations (compositor-only, calm & crisp) */
+.sentinel-reactive {
+  opacity: calc(0.28 + (var(--sentinel-progress, 0) * 0.72));
+  transform: translate3d(0, calc((1 - var(--sentinel-progress, 0)) * 14px), 0)
+    scale(calc(0.988 + (var(--sentinel-progress, 0) * 0.012)));
+  transition:
+    opacity 320ms cubic-bezier(0.16, 1, 0.3, 1),
+    transform 360ms cubic-bezier(0.16, 1, 0.3, 1),
+    box-shadow 300ms ease,
+    border-color 300ms ease;
+  will-change: opacity, transform;
+}
+
+.sentinel-reactive[data-sentinel-edge='above'].sentinel-resting {
+  transform: translate3d(0, -10px, 0) scale(0.99);
+}
+
+.sentinel-reactive[data-sentinel-edge='below'].sentinel-resting {
+  transform: translate3d(0, 14px, 0) scale(0.988);
+}
+
+.sentinel-reactive.sentinel-visible {
+  opacity: 1;
+  transform: translate3d(0, 0, 0) scale(1);
+}
+
+/* @staticcanvas/sentinel staggered scene children */
+.sentinel-item {
+  opacity: 0;
+  transform: translate3d(0, 10px, 0);
+  transition:
+    opacity 280ms cubic-bezier(0.16, 1, 0.3, 1),
+    transform 320ms cubic-bezier(0.16, 1, 0.3, 1);
+  will-change: opacity, transform;
+}
+
+.sentinel-item.sentinel-item-visible {
+  opacity: 1;
+  transform: translate3d(0, 0, 0);
+}
+
+/* Smooth modal & toast micro-transitions */
+@keyframes chFadeIn {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes chModalRise {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 14px, 0) scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+@keyframes chToastIn {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 10px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+.modal-backdrop {
+  animation: chFadeIn 180ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.modal-panel {
+  animation: chModalRise 220ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.toast-enter {
+  animation: chToastIn 200ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+/* ApexCharts clean typography & dark-mode tooltip polish */
+.apexcharts-tooltip {
+  font-family: var(--font-sans) !important;
+  box-shadow: 0 10px 25px -5px rgba(15, 23, 42, 0.18) !important;
+}
+
+.dark .apexcharts-menu {
+  background: #0F172A !important;
+  border-color: #1E293B !important;
+  color: #E2E8F0 !important;
+}
+
+.dark .apexcharts-menu-item:hover {
+  background: #1E293B !important;
+}
+
+/* Smooth reduced-motion compliance */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+
+  .sentinel-reactive,
+  .sentinel-item {
+    opacity: 1 !important;
+    transform: none !important;
+  }
+}
+
+/* Clean clinical print styling for Doctor Report (always crisp light paper) */
+@media print {
+  html,
+  html.dark,
+  body {
+    background: #FFFFFF !important;
+    color: #000000 !important;
+    font-size: 11pt !important;
+    color-scheme: light !important;
+  }
+
+  .no-print {
+    display: none !important;
+  }
+
+  .print-only {
+    display: block !important;
+  }
+
+  .sentinel-reactive,
+  .sentinel-item {
+    opacity: 1 !important;
+    transform: none !important;
+  }
+
+  .print-sheet {
+    border: none !important;
+    box-shadow: none !important;
+    background: #FFFFFF !important;
+    color: #000000 !important;
+    padding: 0 !important;
+    margin: 0 !important;
+    max-width: 100% !important;
+  }
+
+  table {
+    page-break-inside: auto;
+  }
+
+  tr {
+    page-break-inside: avoid;
+    page-break-after: auto;
+  }
+}
