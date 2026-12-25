@@ -47,6 +47,12 @@
   let showSettingsModal = $state(false);
   let editingReading = $state<BPReading | null>(null);
   let isPageScrolled = $state(false);
+  let systemPrefersDark = $state(false);
+
+  const themeMode = $derived(appState?.profile.themeMode ?? 'system');
+  const resolvedDark = $derived(
+    themeMode === 'dark' || (themeMode === 'system' && systemPrefersDark)
+  );
 
   function showToast(message: string) {
     toastMessage = message;
@@ -64,17 +70,46 @@
     }
   }
 
-  onMount(async () => {
-    try {
-      appState = await fetchAppState();
-    } catch (err) {
-      errorBanner =
-        err instanceof Error
-          ? err.message
-          : 'Could not load health records from the local SQLite database.';
-    } finally {
-      isLoading = false;
+  onMount(() => {
+    const mediaQuery =
+      typeof window !== 'undefined' && window.matchMedia
+        ? window.matchMedia('(prefers-color-scheme: dark)')
+        : null;
+    if (mediaQuery) {
+      systemPrefersDark = mediaQuery.matches;
+      const handleThemeChange = (e: MediaQueryListEvent) => {
+        systemPrefersDark = e.matches;
+      };
+      mediaQuery.addEventListener('change', handleThemeChange);
+      void (async () => {
+        try {
+          appState = await fetchAppState();
+        } catch (err) {
+          errorBanner =
+            err instanceof Error
+              ? err.message
+              : 'Could not load health records from the local SQLite database.';
+        } finally {
+          isLoading = false;
+        }
+      })();
+      return () => {
+        mediaQuery.removeEventListener('change', handleThemeChange);
+      };
     }
+
+    void (async () => {
+      try {
+        appState = await fetchAppState();
+      } catch (err) {
+        errorBanner =
+          err instanceof Error
+            ? err.message
+            : 'Could not load health records from the local SQLite database.';
+      } finally {
+        isLoading = false;
+      }
+    })();
   });
 
   $effect(() => {
@@ -83,11 +118,11 @@
   });
 
   $effect(() => {
+    document.documentElement.classList.toggle('dark', resolvedDark);
     if (!appState) return;
-    const isDark = appState.profile.darkMode;
-    document.documentElement.classList.toggle('dark', isDark);
     try {
-      window.localStorage.setItem('clearheart_dark_mode', isDark ? '1' : '0');
+      window.localStorage.setItem('clearheart_theme_mode', themeMode);
+      window.localStorage.setItem('clearheart_dark_mode', resolvedDark ? '1' : '0');
     } catch {
       // Ignore storage errors
     }
@@ -152,12 +187,24 @@
 
   async function handleToggleDarkMode() {
     if (!appState) return;
-    const nextDark = !appState.profile.darkMode;
+    const currentMode = appState.profile.themeMode ?? 'system';
+    const nextMode =
+      currentMode === 'system' ? 'light' : currentMode === 'light' ? 'dark' : 'system';
+    const nextDark =
+      nextMode === 'dark' || (nextMode === 'system' && systemPrefersDark);
     const nextProfile: PatientProfile = {
       ...appState.profile,
+      themeMode: nextMode,
       darkMode: nextDark,
     };
     await runMutation(() => updateProfileApi(nextProfile));
+    showToast(
+      nextMode === 'system'
+        ? 'Theme set to follow system.'
+        : nextMode === 'dark'
+          ? 'Dark theme enabled.'
+          : 'Light theme enabled.'
+    );
   }
 
   async function handleAddMedication(payload: {
@@ -309,12 +356,12 @@
           <button
             type="button"
             onclick={handleToggleDarkMode}
-            aria-pressed={appState.profile.darkMode}
+            title="Cycle theme: System, Light, or Dark"
             class="min-h-[40px] px-3 sm:px-3.5 py-1.5 text-sm font-medium rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#111B24] text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors inline-flex items-center gap-1.5 sm:gap-2 cursor-pointer whitespace-nowrap"
           >
-            <Icon name={appState.profile.darkMode ? 'sun' : 'moon'} size={15} />
-            <span class="sm:hidden">{appState.profile.darkMode ? 'Light' : 'Dark'}</span>
-            <span class="hidden sm:inline">{appState.profile.darkMode ? 'Light Mode' : 'Dark Mode'}</span>
+            <Icon name={themeMode === 'system' ? 'monitor' : themeMode === 'dark' ? 'moon' : 'sun'} size={15} />
+            <span class="sm:hidden">{themeMode === 'system' ? 'Auto' : themeMode === 'dark' ? 'Dark' : 'Light'}</span>
+            <span class="hidden sm:inline">{themeMode === 'system' ? 'Theme: System' : themeMode === 'dark' ? 'Theme: Dark' : 'Theme: Light'}</span>
           </button>
         </div>
       </div>
@@ -366,6 +413,7 @@
           medications={appState.medications}
           medicationChanges={appState.medicationChanges}
           doseLogs={appState.doseLogs}
+          isDark={resolvedDark}
           onOpenLogModal={() => openLogModal()}
           onOpenImportModal={() => (showImportModal = true)}
         />

@@ -5,6 +5,7 @@
     MonitorType,
     PatientProfile,
     PostureUsed,
+    ThemeMode,
   } from '../types/health';
   import { CUFF_SIZE_OPTIONS, MONITOR_TYPE_OPTIONS } from '../utils/clinical';
   import Icon from './Icon.svelte';
@@ -34,7 +35,7 @@
   let draftCalibratedDate = $state('');
 
   let draftLargeText = $state(false);
-  let draftDarkMode = $state(false);
+  let draftThemeMode = $state<ThemeMode>('system');
   let formError = $state('');
 
   $effect(() => {
@@ -52,7 +53,7 @@
     draftDefaultPosture = profile.defaultPosture;
     draftCalibratedDate = profile.monitorCalibratedDate;
     draftLargeText = profile.largeTextMode;
-    draftDarkMode = profile.darkMode;
+    draftThemeMode = profile.themeMode ?? 'system';
     formError = '';
   });
 
@@ -110,7 +111,8 @@
         defaultPosture: draftDefaultPosture,
         monitorCalibratedDate: draftCalibratedDate,
         largeTextMode: draftLargeText,
-        darkMode: draftDarkMode,
+        themeMode: draftThemeMode,
+        darkMode: draftThemeMode === 'dark',
       });
       onClose();
     } catch (err) {
@@ -441,29 +443,28 @@
             </span>
           </button>
 
-          <button
-            type="button"
-            role="switch"
-            aria-checked={draftDarkMode}
-            onclick={() => (draftDarkMode = !draftDarkMode)}
-            class="min-h-[52px] px-4 py-3 rounded-xl border text-left flex items-center justify-between gap-3 transition-colors cursor-pointer {draftDarkMode
-              ? 'bg-[#F0F9FA] dark:bg-teal-950/40 border-[#0F5C6E] dark:border-teal-500'
-              : 'bg-white dark:bg-[#0B1217] border-slate-200 dark:border-slate-800 hover:border-slate-300 dark:hover:border-slate-700'}"
-          >
-            <span>
-              <span class="block text-sm font-semibold text-[#111C22] dark:text-slate-100">Dark Mode</span>
-              <span class="block text-xs text-slate-500 dark:text-slate-400">Softer display for evening logs</span>
-            </span>
-            <span
-              class="w-5 h-5 rounded-full flex items-center justify-center shrink-0 border-2 transition-colors {draftDarkMode
-                ? 'bg-[#0F5C6E] dark:bg-teal-500 border-[#0F5C6E] dark:border-teal-500 text-white'
-                : 'border-slate-400 dark:border-slate-600 bg-transparent'}"
-            >
-              {#if draftDarkMode}
-                <Icon name="check" size={12} />
-              {/if}
-            </span>
-          </button>
+          <div class="px-4 py-3 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#0B1217]">
+            <span class="block text-sm font-semibold text-[#111C22] dark:text-slate-100">Appearance</span>
+            <span class="block text-xs text-slate-500 dark:text-slate-400 mb-2.5">Follows system theme by default</span>
+            <div class="grid grid-cols-3 gap-1.5">
+              {#each [
+                { value: 'system', label: 'System', icon: 'monitor' },
+                { value: 'light', label: 'Light', icon: 'sun' },
+                { value: 'dark', label: 'Dark', icon: 'moon' },
+              ] as opt (opt.value)}
+                <button
+                  type="button"
+                  onclick={() => (draftThemeMode = opt.value as ThemeMode)}
+                  class="min-h-[36px] px-2 py-1.5 rounded-lg text-xs font-semibold border inline-flex items-center justify-center gap-1.5 transition-colors cursor-pointer {draftThemeMode === opt.value
+                    ? 'bg-[#0F5C6E] dark:bg-teal-600 text-white border-[#0F5C6E] dark:border-teal-500'
+                    : 'bg-slate-50 dark:bg-[#111B24] text-slate-700 dark:text-slate-300 border-slate-200 dark:border-slate-800 hover:bg-slate-100 dark:hover:bg-slate-800'}"
+                >
+                  <Icon name={opt.icon as 'monitor' | 'sun' | 'moon'} size={13} />
+                  <span>{opt.label}</span>
+                </button>
+              {/each}
+            </div>
+          </div>
         </div>
       </section>
 

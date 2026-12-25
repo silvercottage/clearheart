@@ -78,6 +78,8 @@ export type MonitorType =
 
 export type CuffSize = 'standard' | 'large' | 'small' | 'wrist' | 'na';
 
+export type ThemeMode = 'system' | 'light' | 'dark';
+
 export interface PatientProfile {
   name: string;
   dateOfBirth: string; // YYYY-MM-DD
@@ -88,6 +90,7 @@ export interface PatientProfile {
   targetDiastolic: number;
   largeTextMode: boolean;
   darkMode: boolean;
+  themeMode: ThemeMode;
   monitorType: MonitorType;
   monitorModel: string;
   cuffSize: CuffSize;

@@ -9,7 +9,7 @@ import type {
   PatientProfile,
   SymptomTag,
 } from '../src/types/health.ts';
-import { createEmptyAppState, createInitialSeedData } from '../src/utils/seedData.ts';
+import { createEmptyAppState } from '../src/utils/seedData.ts';
 
 interface SqlStatement {
   all: (...params: unknown[]) => Record<string, unknown>[];
@@ -125,13 +125,14 @@ export async function initDatabase(): Promise<void> {
       target_diastolic INTEGER NOT NULL DEFAULT 80,
       large_text_mode INTEGER NOT NULL DEFAULT 0,
       dark_mode INTEGER NOT NULL DEFAULT 0,
+      theme_mode TEXT NOT NULL DEFAULT 'system',
       monitor_type TEXT NOT NULL DEFAULT 'upper_arm_auto',
       monitor_model TEXT NOT NULL DEFAULT '',
       cuff_size TEXT NOT NULL DEFAULT 'standard',
       default_arm TEXT NOT NULL DEFAULT 'left',
       default_posture TEXT NOT NULL DEFAULT 'seated',
       monitor_calibrated_date TEXT NOT NULL DEFAULT '',
-      is_sample_data INTEGER NOT NULL DEFAULT 1
+      is_sample_data INTEGER NOT NULL DEFAULT 0
     );
 
     CREATE TABLE IF NOT EXISTS bp_readings (
@@ -192,6 +193,7 @@ export async function initDatabase(): Promise<void> {
   const colNames = new Set(profileCols.map((c) => String(c.name)));
   const migrations: [string, string][] = [
     ['dark_mode', 'INTEGER NOT NULL DEFAULT 0'],
+    ['theme_mode', "TEXT NOT NULL DEFAULT 'system'"],
     ['monitor_type', "TEXT NOT NULL DEFAULT 'upper_arm_auto'"],
     ['monitor_model', "TEXT NOT NULL DEFAULT ''"],
     ['cuff_size', "TEXT NOT NULL DEFAULT 'standard'"],
@@ -207,7 +209,7 @@ export async function initDatabase(): Promise<void> {
 
   const existingProfile = dbInstance.prepare('SELECT id FROM patient_profile WHERE id = 1').get();
   if (!existingProfile) {
-    replaceAllData(createInitialSeedData());
+    replaceAllData(createEmptyAppState());
   }
 }
 
@@ -236,6 +238,13 @@ export function getFullState(): AppDataState {
         targetDiastolic: Number(pRow.target_diastolic ?? 80),
         largeTextMode: Number(pRow.large_text_mode ?? 0) === 1,
         darkMode: Number(pRow.dark_mode ?? 0) === 1,
+        themeMode: (
+          pRow.theme_mode === 'light' || pRow.theme_mode === 'dark' || pRow.theme_mode === 'system'
+            ? pRow.theme_mode
+            : Number(pRow.dark_mode ?? 0) === 1
+              ? 'dark'
+              : 'system'
+        ),
         monitorType: (String(pRow.monitor_type ?? 'upper_arm_auto') as PatientProfile['monitorType']),
         monitorModel: String(pRow.monitor_model ?? ''),
         cuffSize: (String(pRow.cuff_size ?? 'standard') as PatientProfile['cuffSize']),
@@ -330,10 +339,10 @@ export function replaceAllData(state: AppDataState): AppDataState {
     db.prepare(
       `INSERT INTO patient_profile (
         id, name, date_of_birth, doctor_name, clinic_name, doctor_phone,
-        target_systolic, target_diastolic, large_text_mode, dark_mode,
+        target_systolic, target_diastolic, large_text_mode, dark_mode, theme_mode,
         monitor_type, monitor_model, cuff_size, default_arm, default_posture,
         monitor_calibrated_date, is_sample_data
-      ) VALUES (1, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
+      ) VALUES (1, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
     ).run(
       state.profile.name,
       state.profile.dateOfBirth,
@@ -344,6 +353,7 @@ export function replaceAllData(state: AppDataState): AppDataState {
       state.profile.targetDiastolic,
       state.profile.largeTextMode ? 1 : 0,
       state.profile.darkMode ? 1 : 0,
+      state.profile.themeMode ?? 'system',
       state.profile.monitorType,
       state.profile.monitorModel,
       state.profile.cuffSize,
@@ -644,6 +654,7 @@ export function saveProfile(profile: PatientProfile): PatientProfile {
       target_diastolic = ?,
       large_text_mode = ?,
       dark_mode = ?,
+      theme_mode = ?,
       monitor_type = ?,
       monitor_model = ?,
       cuff_size = ?,
@@ -662,6 +673,7 @@ export function saveProfile(profile: PatientProfile): PatientProfile {
     profile.targetDiastolic,
     profile.largeTextMode ? 1 : 0,
     profile.darkMode ? 1 : 0,
+    profile.themeMode ?? 'system',
     profile.monitorType,
     profile.monitorModel,
     profile.cuffSize,

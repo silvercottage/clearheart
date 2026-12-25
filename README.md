@@ -58,7 +58,7 @@ bun install
 bun run dev
 ```
 
-Open **http://localhost:3000** in your browser. On first launch, ClearHeart automatically creates `data/clearheart.sqlite` and seeds a 28-day sample dataset so you can explore charts and reports immediately. You can clear sample data anytime under **Doctor Report → Start Fresh**.
+Open **http://localhost:3000** in your browser. On first launch, ClearHeart automatically creates `data/clearheart.sqlite` with a clean empty log. If you want to explore charts and reports with sample data, you can load a 28-day sample dataset anytime under **Doctor Report → Load Sample Data**.
 
 ### Available Scripts
 

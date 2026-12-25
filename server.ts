@@ -174,6 +174,11 @@ function validateProfilePayload(body: Record<string, unknown>, current: PatientP
     return 'Monitor calibration date must be YYYY-MM-DD.';
   }
 
+  const themeMode =
+    body.themeMode === 'light' || body.themeMode === 'dark' || body.themeMode === 'system'
+      ? body.themeMode
+      : current.themeMode ?? 'system';
+
   return {
     name,
     dateOfBirth,
@@ -184,7 +189,15 @@ function validateProfilePayload(body: Record<string, unknown>, current: PatientP
     targetDiastolic,
     largeTextMode:
       typeof body.largeTextMode === 'boolean' ? body.largeTextMode : current.largeTextMode,
-    darkMode: typeof body.darkMode === 'boolean' ? body.darkMode : current.darkMode,
+    darkMode:
+      themeMode === 'dark'
+        ? true
+        : themeMode === 'light'
+          ? false
+          : typeof body.darkMode === 'boolean'
+            ? body.darkMode
+            : current.darkMode,
+    themeMode,
     monitorType,
     monitorModel: cleanString(body.monitorModel, 120),
     cuffSize,
