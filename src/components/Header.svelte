@@ -26,7 +26,7 @@
     ? 'border-slate-300/90 dark:border-slate-700/90 shadow-sm shadow-slate-900/5 dark:shadow-black/30'
     : 'border-slate-200 dark:border-slate-800'}"
 >
-  <div class="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-8">
+  <div class="w-full px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-8">
     <!-- Zone 1: Unique ClearHeart emblem + single-line brand wordmark -->
     <button
       type="button"

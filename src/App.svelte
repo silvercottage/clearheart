@@ -306,7 +306,7 @@
     onOpenLogModal={() => openLogModal()}
   />
 
-  <main class="flex-1 max-w-6xl w-full mx-auto px-4 sm:px-6 pt-5 pb-24 md:pb-12">
+  <main class="flex-1 w-full px-4 sm:px-6 lg:px-8 pt-5 pb-24 md:pb-12">
     <!-- Global Workspace Utility Bar (Active Monitor Summary + Settings, Import, Large Text, Dark Mode) -->
     {#if appState}
       <div class="no-print mb-6 flex flex-wrap items-center justify-between gap-3">
@@ -443,7 +443,7 @@
   </main>
 
   <footer class="no-print border-t border-slate-200 dark:border-slate-800 bg-white dark:bg-[#0F171E] mt-auto mb-16 md:mb-0 transition-colors">
-    <div class="max-w-6xl mx-auto px-4 sm:px-6 py-4 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-slate-500 dark:text-slate-400">
+    <div class="w-full px-4 sm:px-6 lg:px-8 py-4 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-slate-500 dark:text-slate-400">
       <span>ClearHeart · Personal Blood Pressure &amp; Heart Medication Log</span>
       <span>For home tracking &amp; doctor visits — always consult a physician before changing medication.</span>
     </div>
