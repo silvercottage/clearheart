@@ -75,8 +75,7 @@ jobs:
               id: release_tag
               if: steps.publish.outputs.push == 'true'
               run: |
-                  VERSION="${GITHUB_REF_NAME#v}"
-                  VERSION="${VERSION%-release}"
+                  VERSION="${GITHUB_REF_NAME%-release}"
                   echo "version=${VERSION}" >> "$GITHUB_OUTPUT"
 
             - name: Extract Docker metadata
