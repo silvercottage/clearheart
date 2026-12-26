@@ -6,9 +6,13 @@ ClearHeart uses a multi-stage Alpine Linux [Dockerfile](Dockerfile) (`oven/bun:1
 
 ## Quick Start (Docker Hub Image)
 
-Create the local `data` directory first so it is owned by your user and writable by the container, then start `silvercottage/clearheart:latest`:
+Create the local `data` directory first so it is owned by your user and writable by the container, then pull and start `silvercottage/clearheart:latest` (or pin `silvercottage/clearheart:v0.2.1`):
 
 ```bash
+docker pull silvercottage/clearheart:latest
+# or pin a specific release:
+# docker pull silvercottage/clearheart:v0.2.1
+
 mkdir -p data
 docker run -d \
   --name clearheart \

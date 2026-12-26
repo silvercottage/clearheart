@@ -1,7 +1,7 @@
 # ClearHeart
 
 [![CI & Docker Release](https://github.com/silvercottage/clearheart/actions/workflows/ci-docker.yml/badge.svg)](https://github.com/silvercottage/clearheart/actions/workflows/ci-docker.yml)
-[![Version](https://img.shields.io/badge/version-0.1.0-0F5C6E)](CHANGELOG.md)
+[![Version](https://img.shields.io/badge/version-0.2.1-0F5C6E)](CHANGELOG.md)
 [![Docker](https://img.shields.io/badge/docker-silvercottage%2Fclearheart-2496ED?logo=docker&logoColor=white)](README-docker.md)
 [![Runtime: Bun](https://img.shields.io/badge/runtime-Bun-000000?logo=bun&logoColor=white)](https://bun.sh/)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
@@ -75,6 +75,24 @@ Open **http://localhost:3000**. On first launch, ClearHeart creates `data/clearh
 ## Running with Docker
 
 ClearHeart includes a multi-stage Alpine [Dockerfile](Dockerfile) (`oven/bun:1-alpine`, non-root `bun` user) and [docker-compose.yml](docker-compose.yml) mapping the `clearheart_data` volume to `./data`. See [README-docker.md](README-docker.md) for full details and CI/CD setup.
+
+### Docker Hub (Prebuilt Image)
+
+Pull the `:latest` stream or pin the current release (`v0.2.1`):
+
+```bash
+docker pull silvercottage/clearheart:latest
+# or pin a specific release:
+# docker pull silvercottage/clearheart:v0.2.1
+
+mkdir -p data
+docker run -d \
+  --name clearheart \
+  -p 3000:3000 \
+  -v "$(pwd)/data:/app/data" \
+  --restart unless-stopped \
+  silvercottage/clearheart:latest
+```
 
 ### Docker Compose
 
