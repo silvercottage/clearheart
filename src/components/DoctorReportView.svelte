@@ -49,6 +49,7 @@
   let activeQuickRange = $state<'14' | '30' | '90' | 'all' | 'custom'>('30');
   let confirmingResetMode = $state<'empty' | 'sample' | null>(null);
   let statusNotice = $state('');
+  let isDownloadingPdf = $state(false);
 
   function applyQuickRange(days: 14 | 30 | 90) {
     startDate = daysAgoKey(days - 1);
@@ -99,18 +100,27 @@
     computeAdherenceStats(appState.medications, appState.doseLogs as MedicationDoseLog[], 14)
   );
 
-  function handlePdfDownload() {
-    downloadDoctorPdf({
-      profile: appState.profile,
-      readings: reportReadings,
-      allReadings: appState.readings,
-      medications: appState.medications,
-      medicationChanges: appState.medicationChanges as MedicationChange[],
-      doseLogs: appState.doseLogs,
-      startDate,
-      endDate,
-    });
-    statusNotice = 'Doctor PDF report downloaded.';
+  async function handlePdfDownload() {
+    if (isDownloadingPdf) return;
+    isDownloadingPdf = true;
+    statusNotice = '';
+    try {
+      await downloadDoctorPdf({
+        profile: appState.profile,
+        readings: reportReadings,
+        allReadings: appState.readings,
+        medications: appState.medications,
+        medicationChanges: appState.medicationChanges as MedicationChange[],
+        doseLogs: appState.doseLogs,
+        startDate,
+        endDate,
+      });
+      statusNotice = 'Doctor PDF report downloaded.';
+    } catch {
+      statusNotice = 'Could not download the PDF. Try again.';
+    } finally {
+      isDownloadingPdf = false;
+    }
   }
 
   function handleCsvDownload() {
@@ -211,10 +221,11 @@
         <button
           type="button"
           onclick={handlePdfDownload}
+          disabled={isDownloadingPdf}
           class="min-h-[44px] px-5 py-2.5 bg-[#0F5C6E] hover:bg-[#0B4654] dark:bg-teal-600 dark:hover:bg-teal-500 text-white text-sm font-semibold rounded-lg transition-colors flex items-center gap-2 whitespace-nowrap cursor-pointer"
         >
           <Icon name="download" size={17} />
-          <span>Download Doctor PDF</span>
+          <span>{isDownloadingPdf ? 'Preparing PDF…' : 'Download Doctor PDF'}</span>
         </button>
         <button
           type="button"

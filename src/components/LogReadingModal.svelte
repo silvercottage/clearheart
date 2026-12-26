@@ -1,10 +1,11 @@
 <script lang="ts">
+  import { onMount } from 'svelte';
+  import { Lume } from '@staticcanvas/lume';
   import type {
     ArmUsed,
     BPReading,
     PatientProfile,
     PostureUsed,
-    ReadingPeriod,
     SymptomTag,
   } from '../types/health';
   import {
@@ -40,7 +41,6 @@
   let diastolic = $state(76);
   let pulse = $state(70);
   let dateTimeLocal = $state(toLocalInputValue(nowIso));
-  let period = $state<ReadingPeriod>(detectPeriodFromHour(new Date().getHours()));
   let arm = $state<ArmUsed>('left');
   let posture = $state<PostureUsed>('seated');
   let afterMedication = $state(true);
@@ -54,7 +54,6 @@
       diastolic = editingReading.diastolic;
       pulse = editingReading.pulse;
       dateTimeLocal = toLocalInputValue(editingReading.timestamp);
-      period = editingReading.period;
       arm = editingReading.arm;
       posture = editingReading.posture;
       afterMedication = editingReading.afterMedication;
@@ -66,7 +65,6 @@
       diastolic = 76;
       pulse = 70;
       dateTimeLocal = toLocalInputValue(now.toISOString());
-      period = detectPeriodFromHour(now.getHours());
       arm = profile.defaultArm;
       posture = profile.defaultPosture;
       afterMedication = true;
@@ -117,22 +115,37 @@
     }
   }
 
-  function handleDateChange(value: string) {
-    dateTimeLocal = value;
-    const d = new Date(value);
-    if (!Number.isNaN(d.getTime())) {
-      period = detectPeriodFromHour(d.getHours());
-    }
-  }
+  let dialog: HTMLDialogElement;
+  let closeButton: HTMLButtonElement;
 
-  function handleKeydown(e: KeyboardEvent) {
-    if (e.key === 'Escape') {
-      onClose();
-    }
+  onMount(() => {
+    const opener = document.activeElement;
+    dialog.showModal();
+    closeButton.focus();
+    const lume = new Lume({
+      selector: '#log-reading-dialog :is([data-lume], [data-lume-content])',
+      container: dialog,
+      offset: 10,
+      motion: 'lift',
+      showDelay: 60,
+      hideDelay: 50,
+    });
+
+    return () => {
+      lume.destroy();
+      dialog.close();
+      if (opener instanceof HTMLElement) opener.focus({ preventScroll: true });
+    };
+  });
+
+  function handleCancel(e: Event) {
+    e.preventDefault();
+    if (!isSaving) onClose();
   }
 
   async function handleSubmit(e: SubmitEvent) {
     e.preventDefault();
+    if (isSaving) return;
     formError = '';
 
     const sysNum = Number(systolic);
@@ -157,9 +170,16 @@
     }
 
     const parsedDate = new Date(dateTimeLocal);
-    const timestamp = Number.isNaN(parsedDate.getTime())
-      ? new Date().toISOString()
+    if (Number.isNaN(parsedDate.getTime())) {
+      formError = 'Enter the date and time of the reading.';
+      return;
+    }
+    const timestamp = editingReading && dateTimeLocal === toLocalInputValue(editingReading.timestamp)
+      ? editingReading.timestamp
       : parsedDate.toISOString();
+    const period = editingReading && timestamp === editingReading.timestamp
+      ? editingReading.period
+      : detectPeriodFromHour(parsedDate.getHours());
 
     try {
       await onSave({
@@ -181,26 +201,26 @@
   }
 </script>
 
-<svelte:window onkeydown={handleKeydown} />
-
-<div
-  class="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4"
-  role="dialog"
-  aria-modal="true"
+<dialog
+  id="log-reading-dialog"
+  bind:this={dialog}
+  oncancel={handleCancel}
   aria-labelledby="log-reading-title"
+  class="fixed inset-0 m-0 h-full max-h-none w-full max-w-none items-end justify-center bg-transparent p-0 text-inherit open:flex sm:items-center sm:p-4"
 >
   <button
     type="button"
     tabindex="-1"
     aria-label="Close dialog"
     onclick={onClose}
+    disabled={isSaving}
     class="modal-backdrop fixed inset-0 bg-slate-950/60 backdrop-blur-xs cursor-default"
   ></button>
   <div
-    class="modal-panel relative z-10 bg-white dark:bg-[#111B24] w-full sm:max-w-3xl rounded-t-2xl sm:rounded-2xl border border-slate-200 dark:border-slate-800 shadow-2xl max-h-[92vh] flex flex-col overflow-hidden"
+    class="modal-panel relative z-10 bg-white dark:bg-[#111B24] w-full sm:max-w-3xl rounded-t-2xl sm:rounded-2xl border border-slate-200 dark:border-slate-800 shadow-2xl max-h-[92dvh] flex flex-col overflow-hidden"
   >
     <!-- Header -->
-    <div class="px-6 py-5 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between gap-4">
+    <div class="px-4 py-4 sm:px-6 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between gap-4">
       <div>
         <h2 id="log-reading-title" class="text-xl font-bold text-[#111C22] dark:text-slate-100">
           {editingReading ? 'Edit Blood Pressure Reading' : 'Log Blood Pressure Reading'}
@@ -217,15 +237,17 @@
       <button
         type="button"
         onclick={onClose}
+        disabled={isSaving}
+        bind:this={closeButton}
         aria-label="Close modal"
-        class="min-h-[44px] min-w-[44px] flex items-center justify-center rounded-lg text-slate-500 dark:text-slate-400 hover:text-[#111C22] dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors cursor-pointer"
+        class="min-h-[44px] min-w-[44px] shrink-0 flex items-center justify-center rounded-lg text-slate-500 dark:text-slate-400 hover:text-[#111C22] dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors cursor-pointer"
       >
         <Icon name="close" size={20} />
       </button>
     </div>
 
     <!-- Form Body -->
-    <form id="bp-reading-form" onsubmit={handleSubmit} class="overflow-y-auto px-6 py-6 space-y-6">
+    <form id="bp-reading-form" onsubmit={handleSubmit} class="min-h-0 overflow-y-auto overscroll-contain px-4 py-4 sm:px-6 sm:py-6 space-y-6">
       <!-- Spacious Full-Width Numeric Inputs (zero 3-digit clipping) + Tactile Steppers Underneath -->
       <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
         <!-- Systolic -->
@@ -418,37 +440,21 @@
           <input
             id="input-datetime"
             type="datetime-local"
-            value={dateTimeLocal}
-            oninput={(e) => handleDateChange(e.currentTarget.value)}
+            required
+            bind:value={dateTimeLocal}
             class="w-full min-h-[46px] px-3.5 bg-white dark:bg-[#0B1217] border border-slate-300 dark:border-slate-700 rounded-lg text-[15px] text-[#111C22] dark:text-slate-100 font-mono tabular-nums focus:outline-none focus:border-[#0F5C6E] dark:focus:border-teal-400"
           />
         </div>
 
         <div>
-          <span class="block text-sm font-semibold text-[#111C22] dark:text-slate-100 mb-2">Time of Day</span>
-          <div class="grid grid-cols-3 gap-1.5 p-1 bg-slate-100 dark:bg-[#0B1217] rounded-lg border border-transparent dark:border-slate-800">
-            {#each ['morning', 'afternoon', 'evening'] as p}
-              <button
-                type="button"
-                onclick={() => (period = p as ReadingPeriod)}
-                class="min-h-[40px] rounded-md text-sm font-medium capitalize transition-colors cursor-pointer {period === p
-                  ? 'bg-white dark:bg-[#192836] text-[#111C22] dark:text-white shadow-xs'
-                  : 'text-slate-600 dark:text-slate-400 hover:text-[#111C22] dark:hover:text-white'}"
-              >
-                {p}
-              </button>
-            {/each}
-          </div>
-        </div>
-
-        <div>
           <span class="block text-sm font-semibold text-[#111C22] dark:text-slate-100 mb-2">Arm &amp; Posture</span>
-          <div class="flex items-center gap-2">
+          <div class="grid grid-cols-1 gap-2 min-[400px]:grid-cols-[2fr_3fr] sm:grid-cols-1 lg:grid-cols-[2fr_3fr]">
             <div class="grid grid-cols-2 gap-1 p-1 bg-slate-100 dark:bg-[#0B1217] rounded-lg border border-transparent dark:border-slate-800 flex-1">
               {#each ['left', 'right'] as side}
                 <button
                   type="button"
                   onclick={() => (arm = side as ArmUsed)}
+                  aria-pressed={arm === side}
                   class="min-h-[40px] rounded-md text-sm font-medium capitalize transition-colors cursor-pointer {arm === side
                     ? 'bg-white dark:bg-[#192836] text-[#111C22] dark:text-white shadow-xs'
                     : 'text-slate-600 dark:text-slate-400 hover:text-[#111C22] dark:hover:text-white'}"
@@ -462,6 +468,7 @@
                 <button
                   type="button"
                   onclick={() => (posture = pos as PostureUsed)}
+                  aria-pressed={posture === pos}
                   class="min-h-[40px] px-2 rounded-md text-xs font-medium capitalize transition-colors cursor-pointer {posture === pos
                     ? 'bg-white dark:bg-[#192836] text-[#111C22] dark:text-white shadow-xs'
                     : 'text-slate-600 dark:text-slate-400 hover:text-[#111C22] dark:hover:text-white'}"
@@ -479,6 +486,7 @@
             <button
               type="button"
               onclick={() => (afterMedication = true)}
+              aria-pressed={afterMedication}
               class="min-h-[40px] rounded-md text-sm font-medium transition-colors cursor-pointer {afterMedication
                 ? 'bg-white dark:bg-[#192836] text-[#111C22] dark:text-white shadow-xs'
                 : 'text-slate-600 dark:text-slate-400 hover:text-[#111C22] dark:hover:text-white'}"
@@ -488,6 +496,7 @@
             <button
               type="button"
               onclick={() => (afterMedication = false)}
+              aria-pressed={!afterMedication}
               class="min-h-[40px] rounded-md text-sm font-medium transition-colors cursor-pointer {!afterMedication
                 ? 'bg-white dark:bg-[#192836] text-[#111C22] dark:text-white shadow-xs'
                 : 'text-slate-600 dark:text-slate-400 hover:text-[#111C22] dark:hover:text-white'}"
@@ -549,10 +558,11 @@
     </form>
 
     <!-- Footer Actions -->
-    <div class="px-6 py-4 border-t border-slate-200 dark:border-slate-800 bg-[#F7F9FA] dark:bg-[#0D151C] flex items-center justify-end gap-3">
+    <div class="px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:px-6 border-t border-slate-200 dark:border-slate-800 bg-[#F7F9FA] dark:bg-[#0D151C] flex items-center justify-end gap-3">
       <button
         type="button"
         onclick={onClose}
+        disabled={isSaving}
         class="min-h-[46px] px-5 py-2.5 text-[15px] font-medium text-slate-700 dark:text-slate-200 bg-white dark:bg-[#16222D] border border-slate-300 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800 rounded-lg transition-colors cursor-pointer whitespace-nowrap"
       >
         Cancel
@@ -567,4 +577,4 @@
       </button>
     </div>
   </div>
-</div>
+</dialog>

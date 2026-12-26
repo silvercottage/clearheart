@@ -50,7 +50,9 @@
   let def = $derived(TERM_DEFS[term]);
 </script>
 
+<!-- svelte-ignore a11y_no_noninteractive_tabindex (Make the Lume definition available on keyboard focus.) -->
 <abbr
+  tabindex="0"
   data-lume={def.body}
   data-lume-title={def.title}
   data-lume-direction="top"
