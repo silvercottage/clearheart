@@ -1,5 +1,6 @@
 <script lang="ts">
   import { onMount } from 'svelte';
+  import { Lume } from '@staticcanvas/lume';
   import DoctorReportView from './components/DoctorReportView.svelte';
   import Header from './components/Header.svelte';
   import Icon from './components/Icon.svelte';
@@ -71,6 +72,14 @@
   }
 
   onMount(() => {
+    const lume = new Lume({
+      offset: 10,
+      smart: true,
+      motion: 'lift',
+      showDelay: 60,
+      hideDelay: 50,
+    });
+
     const mediaQuery =
       typeof window !== 'undefined' && window.matchMedia
         ? window.matchMedia('(prefers-color-scheme: dark)')
@@ -94,6 +103,7 @@
         }
       })();
       return () => {
+        lume.destroy();
         mediaQuery.removeEventListener('change', handleThemeChange);
       };
     }
@@ -110,6 +120,10 @@
         isLoading = false;
       }
     })();
+
+    return () => {
+      lume.destroy();
+    };
   });
 
   $effect(() => {

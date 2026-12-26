@@ -5,6 +5,7 @@
     "": {
       "name": "react-example",
       "dependencies": {
+        "@staticcanvas/lume": "^0.38.0",
         "@staticcanvas/sentinel": "^0.3.1",
         "@sveltejs/vite-plugin-svelte": "^7.4.0",
         "@tailwindcss/vite": "^4.3.3",
@@ -127,6 +128,8 @@
     "@rolldown/binding-win32-x64-msvc": ["@rolldown/binding-win32-x64-msvc@1.6.0", "", { "os": "win32", "cpu": "x64" }, "sha512-LQWydeQypYkdXkFeOVqhzvqajAsiVGaUdwOSa4lojwYv17SNCpelIPhLeTiZt3suqe8SEk1toilbAw77g3pRAw=="],
 
     "@rolldown/pluginutils": ["@rolldown/pluginutils@1.1.2", "", {}, "sha512-9r1cDtD0TxNBF9lVoW3Xj29xy+K+6581w4SN++wpqCDp+PG7i6hL1iU6H3pxy0ULkApALahn4s8uvN/AsKAIWA=="],
+
+    "@staticcanvas/lume": ["@staticcanvas/lume@0.38.0", "", { "peerDependencies": { "@staticcanvas/logcad": "^0.6.0" }, "optionalPeers": ["@staticcanvas/logcad"] }, "sha512-gaNcld4XbSBFSMAVZoT6kWS9dOQmpsj2RkBpHevqdLvGqzyFk3uAs121yCppPjVJ2HzSfeL+WQXcSFqvQZxzSw=="],
 
     "@staticcanvas/sentinel": ["@staticcanvas/sentinel@0.3.1", "", {}, "sha512-OJBhlKIP2sAmEMdIyoxTPnRZfnTbIZnHzanUVhHi39MR5rChUSvGnsrHpOqJBv93CCWzkUudFbm/wZSrE/e9Xg=="],
 

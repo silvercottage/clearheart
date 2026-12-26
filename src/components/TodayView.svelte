@@ -20,6 +20,7 @@
   } from '../utils/clinical';
   import { sentinelOnEnter, sentinelReactive, sentinelScene } from '../utils/sentinel';
   import Icon from './Icon.svelte';
+  import TermTip from './TermTip.svelte';
 
   interface Props {
     profile: PatientProfile;
@@ -191,7 +192,7 @@
       <p class="text-[15px] text-slate-600 dark:text-slate-400 mt-1">
         Goal blood pressure set with {profile.doctorName || 'your doctor'}:
         <span class="font-mono tabular-nums font-medium text-[#111C22] dark:text-slate-100">
-          below {profile.targetSystolic}/{profile.targetDiastolic} mmHg
+          below {profile.targetSystolic}/{profile.targetDiastolic} <TermTip term="mmHg" />
         </span>
       </p>
     </div>
@@ -410,7 +411,7 @@
               <span class="text-5xl font-bold font-mono tabular-nums tracking-tight text-[#111C22] dark:text-white">
                 {latestReading.systolic}/{latestReading.diastolic}
               </span>
-              <span class="text-base font-medium text-slate-500 dark:text-slate-400">mmHg</span>
+              <span class="text-base font-medium text-slate-500 dark:text-slate-400"><TermTip term="mmHg" /></span>
             </div>
             <p class="mt-2 text-base font-bold {latestCategory.textColor}">
               {latestCategory.label}
@@ -425,21 +426,21 @@
               <p class="text-xs text-slate-500 dark:text-slate-400">Heart Rate</p>
               <p class="text-lg font-semibold font-mono tabular-nums text-[#111C22] dark:text-white mt-0.5">
                 {latestReading.pulse}
-                <span class="text-xs font-normal text-slate-500 dark:text-slate-400">BPM</span>
+                <span class="text-xs font-normal text-slate-500 dark:text-slate-400"><TermTip term="BPM" /></span>
               </p>
             </div>
             <div>
               <p class="text-xs text-slate-500 dark:text-slate-400">Pulse Pressure</p>
               <p class="text-lg font-semibold font-mono tabular-nums text-[#111C22] dark:text-white mt-0.5">
                 {calcPulsePressure(latestReading.systolic, latestReading.diastolic)}
-                <span class="text-xs font-normal text-slate-500 dark:text-slate-400">mmHg</span>
+                <span class="text-xs font-normal text-slate-500 dark:text-slate-400"><TermTip term="mmHg" /></span>
               </p>
             </div>
             <div>
               <p class="text-xs text-slate-500 dark:text-slate-400">Mean Arterial</p>
               <p class="text-lg font-semibold font-mono tabular-nums text-[#111C22] dark:text-white mt-0.5">
                 {calcMAP(latestReading.systolic, latestReading.diastolic)}
-                <span class="text-xs font-normal text-slate-500 dark:text-slate-400">mmHg</span>
+                <span class="text-xs font-normal text-slate-500 dark:text-slate-400"><TermTip term="mmHg" /></span>
               </p>
             </div>
           </div>
@@ -514,7 +515,7 @@
         {#if summary14.count > 0 && avgCategory14}
           <p class="text-2xl font-bold font-mono tabular-nums text-[#111C22] dark:text-white mt-1">
             {summary14.avgSystolic}/{summary14.avgDiastolic}
-            <span class="text-sm font-normal text-slate-500 dark:text-slate-400">mmHg</span>
+            <span class="text-sm font-normal text-slate-500 dark:text-slate-400"><TermTip term="mmHg" /></span>
           </p>
           <p class="text-sm mt-1">
             <span class="font-semibold {avgCategory14.textColor}">{avgCategory14.shortLabel}</span>
@@ -549,14 +550,14 @@
         {#if summary14.count > 0}
           <p class="text-2xl font-bold font-mono tabular-nums text-[#111C22] dark:text-white mt-1">
             {summary14.avgPulse}
-            <span class="text-sm font-normal text-slate-500 dark:text-slate-400">BPM</span>
+            <span class="text-sm font-normal text-slate-500 dark:text-slate-400"><TermTip term="BPM" /></span>
           </p>
           <p class="text-sm font-mono tabular-nums text-slate-600 dark:text-slate-400 mt-1">
-            PP {summary14.avgPulsePressure} · MAP {summary14.avgMAP} mmHg
+            <TermTip term="PP" /> {summary14.avgPulsePressure} · <TermTip term="MAP" /> {summary14.avgMAP} <TermTip term="mmHg" />
           </p>
         {:else}
           <p class="text-2xl font-bold font-mono text-slate-400 mt-1">—</p>
-          <p class="text-sm text-slate-500 dark:text-slate-400 mt-1">Pulse, PP, and MAP</p>
+          <p class="text-sm text-slate-500 dark:text-slate-400 mt-1">Pulse, <TermTip term="PP" />, and <TermTip term="MAP" /></p>
         {/if}
       </div>
 
@@ -671,9 +672,9 @@
           <thead>
             <tr class="border-b border-slate-200 dark:border-slate-800 bg-[#F7F9FA] dark:bg-[#0D151C] text-xs font-semibold text-slate-600 dark:text-slate-400">
               <th class="py-3.5 px-4 sm:px-6">Date &amp; Time</th>
-              <th class="py-3.5 px-3 sm:px-4 text-right">BP (mmHg)</th>
+              <th class="py-3.5 px-3 sm:px-4 text-right"><TermTip term="BP" /> (<TermTip term="mmHg" />)</th>
               <th class="py-3.5 px-3 sm:px-4 text-right">Pulse</th>
-              <th class="py-3.5 px-4 text-right hidden sm:table-cell">PP / MAP</th>
+              <th class="py-3.5 px-4 text-right hidden sm:table-cell"><TermTip term="PP" /> / <TermTip term="MAP" /></th>
               <th class="py-3.5 px-3 sm:px-4">Category</th>
               <th class="py-3.5 px-4 hidden lg:table-cell">Context &amp; Notes</th>
               <th class="py-3.5 px-4 sm:px-6 text-right">Actions</th>
@@ -696,7 +697,7 @@
                   </span>
                 </td>
                 <td class="py-4 px-3 sm:px-4 text-right font-mono tabular-nums text-slate-700 dark:text-slate-300 whitespace-nowrap">
-                  {row.reading.pulse} <span class="text-xs text-slate-400">BPM</span>
+                  {row.reading.pulse} <span class="text-xs text-slate-400"><TermTip term="BPM" /></span>
                 </td>
                 <td class="py-4 px-4 text-right font-mono tabular-nums text-sm text-slate-600 dark:text-slate-400 hidden sm:table-cell whitespace-nowrap">
                   {row.pp} / {row.map}

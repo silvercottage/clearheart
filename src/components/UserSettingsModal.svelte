@@ -11,6 +11,7 @@
   } from '../types/health';
   import { ACCENT_COLOR_OPTIONS, CUFF_SIZE_OPTIONS, MONITOR_TYPE_OPTIONS } from '../utils/clinical';
   import Icon from './Icon.svelte';
+  import TermTip from './TermTip.svelte';
 
   interface Props {
     profile: PatientProfile;
@@ -396,7 +397,7 @@
         <div class="grid grid-cols-2 gap-4">
           <div>
             <label for="set-tsys" class="block text-sm font-semibold text-[#111C22] dark:text-slate-100 mb-1.5">
-              Target Systolic (&lt; mmHg)
+              Target Systolic (&lt; <TermTip term="mmHg" />)
             </label>
             <input
               id="set-tsys"
@@ -411,7 +412,7 @@
           </div>
           <div>
             <label for="set-tdia" class="block text-sm font-semibold text-[#111C22] dark:text-slate-100 mb-1.5">
-              Target Diastolic (&lt; mmHg)
+              Target Diastolic (&lt; <TermTip term="mmHg" />)
             </label>
             <input
               id="set-tdia"

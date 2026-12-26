@@ -14,6 +14,7 @@
   } from '../utils/clinical';
   import { sentinelReactive, sentinelScene } from '../utils/sentinel';
   import Icon from './Icon.svelte';
+  import TermTip from './TermTip.svelte';
 
   interface Props {
     medications: Medication[];
@@ -503,11 +504,11 @@
                   {item.impact.deltaSys > 0 ? `+${item.impact.deltaSys}` : item.impact.deltaSys} /
                   {item.impact.deltaDia !== null && item.impact.deltaDia > 0
                     ? `+${item.impact.deltaDia}`
-                    : item.impact.deltaDia} mmHg
+                    : item.impact.deltaDia} <TermTip term="mmHg" />
                 </p>
               {:else if item.impact.afterAvgSys !== null}
                 <p class="text-sm font-mono tabular-nums text-slate-700 dark:text-slate-300">
-                  Post-change avg: {item.impact.afterAvgSys}/{item.impact.afterAvgDia} mmHg
+                  Post-change avg: {item.impact.afterAvgSys}/{item.impact.afterAvgDia} <TermTip term="mmHg" />
                 </p>
               {:else}
                 <p class="text-sm text-slate-400">Awaiting readings</p>

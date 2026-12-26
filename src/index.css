@@ -1,4 +1,5 @@
 @import "tailwindcss";
+@import "@staticcanvas/lume/css";
 @custom-variant dark (&:where(.dark, .dark *));
 
 @theme {
@@ -292,6 +293,12 @@ html.dark[data-accent]:not([data-accent="teal"]) .dark\:bg-teal-950\/50 {
   background-color: var(--ch-accent-soft-dark) !important;
 }
 
+/* @staticcanvas/lume tooltip theme alignment */
+.lume-tooltip {
+  font-family: var(--font-sans) !important;
+  z-index: 70 !important;
+}
+
 /* Clean clinical print styling for Doctor Report (always crisp light paper) */
 @media print {
   html,
@@ -303,7 +310,8 @@ html.dark[data-accent]:not([data-accent="teal"]) .dark\:bg-teal-950\/50 {
     color-scheme: light !important;
   }
 
-  .no-print {
+  .no-print,
+  .lume-tooltip {
     display: none !important;
   }
 

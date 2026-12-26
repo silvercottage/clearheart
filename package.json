@@ -13,6 +13,7 @@
     "lint": "svelte-check --tsconfig ./tsconfig.json"
   },
   "dependencies": {
+    "@staticcanvas/lume": "^0.38.0",
     "@staticcanvas/sentinel": "^0.3.1",
     "@sveltejs/vite-plugin-svelte": "^7.4.0",
     "@tailwindcss/vite": "^4.3.3",
