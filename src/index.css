@@ -80,7 +80,7 @@
   }
 }
 
-/* @staticcanvas/sentinel reactive scroll animations (compositor-only, calm & crisp) */
+/* @staticcanvas/sentinel reactive scroll transitions */
 .sentinel-reactive {
   opacity: calc(0.28 + (var(--sentinel-progress, 0) * 0.72));
   transform: translate3d(0, calc((1 - var(--sentinel-progress, 0)) * 14px), 0)

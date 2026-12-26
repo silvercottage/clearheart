@@ -497,7 +497,7 @@
         </div>
       </div>
 
-      <!-- Symptoms Selection with unmistakable circular check states -->
+      <!-- Symptoms selection -->
       <div>
         <span class="block text-sm font-semibold text-[#111C22] dark:text-slate-100 mb-2">
           How are you feeling right now?

@@ -851,7 +851,7 @@
     </div>
   </section>
 
-  <!-- Main ApexCharts Surface with Unmistakable Checked-Circle Series Controls -->
+  <!-- Main ApexCharts chart and series toggles -->
   <section
     {@attach sentinelReactive()}
     class="bg-white dark:bg-[#111B24] border border-slate-200 dark:border-slate-800 rounded-xl p-6"

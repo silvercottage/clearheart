@@ -20,7 +20,7 @@
   ];
 </script>
 
-<!-- Strict 3-Zone Top Bar Contract with bespoke logo, crisp nav icons, and Sentinel scroll reactivity -->
+<!-- Top navigation bar -->
 <header
   class="no-print sticky top-0 z-30 bg-white/95 dark:bg-[#0F171E]/95 backdrop-blur-sm border-b transition-all duration-300 {scrolled
     ? 'border-slate-300/90 dark:border-slate-700/90 shadow-sm shadow-slate-900/5 dark:shadow-black/30'

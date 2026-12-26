@@ -197,7 +197,7 @@
     </div>
   </section>
 
-  <!-- Quiet Dismissible Sample Data Notice -->
+  <!-- Sample data notice -->
   {#if profile.isSampleData && !dismissedSampleNotice}
     <section
       class="bg-white dark:bg-[#111B24] border border-slate-200 dark:border-slate-800 rounded-xl px-5 py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
@@ -233,7 +233,7 @@
     </section>
   {/if}
 
-  <!-- Gentle Medication Reminder Notice (only shown when a scheduled dose time has passed) -->
+  <!-- Overdue medication reminder (shown when a scheduled dose time has passed) -->
   {#if overdueDoses.length > 0}
     <section
       class="bg-[#FFFBEB] dark:bg-amber-950/35 border border-[#FDE68A] dark:border-amber-800/70 rounded-xl p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4"
