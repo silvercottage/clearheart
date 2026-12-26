@@ -35,8 +35,8 @@
 
   const nowIso = new Date().toISOString();
 
-  let systolic = $state(124);
-  let diastolic = $state(78);
+  let systolic = $state(118);
+  let diastolic = $state(76);
   let pulse = $state(70);
   let dateTimeLocal = $state(toLocalInputValue(nowIso));
   let period = $state<ReadingPeriod>(detectPeriodFromHour(new Date().getHours()));
@@ -61,8 +61,8 @@
       notes = editingReading.notes;
     } else {
       const now = new Date();
-      systolic = 124;
-      diastolic = 78;
+      systolic = 118;
+      diastolic = 76;
       pulse = 70;
       dateTimeLocal = toLocalInputValue(now.toISOString());
       period = detectPeriodFromHour(now.getHours());
