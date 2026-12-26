@@ -2,7 +2,7 @@
 
 [![CI & Docker Release](https://github.com/silvercottage/clearheart/actions/workflows/ci-docker.yml/badge.svg)](https://github.com/silvercottage/clearheart/actions/workflows/ci-docker.yml)
 [![Version](https://img.shields.io/badge/version-0.1.0-0F5C6E)](CHANGELOG.md)
-[![Docker](https://img.shields.io/badge/docker-sgkens%2Fclearheart-2496ED?logo=docker&logoColor=white)](README-docker.md)
+[![Docker](https://img.shields.io/badge/docker-silvercottage%2Fclearheart-2496ED?logo=docker&logoColor=white)](README-docker.md)
 [![Runtime: Bun](https://img.shields.io/badge/runtime-Bun-000000?logo=bun&logoColor=white)](https://bun.sh/)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
 

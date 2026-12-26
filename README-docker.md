@@ -6,7 +6,7 @@ ClearHeart uses a multi-stage Alpine Linux [Dockerfile](Dockerfile) (`oven/bun:1
 
 ## Quick Start (Docker Hub Image)
 
-Create the local `data` directory first so it is owned by your user and writable by the container, then start `sgkens/clearheart:latest`:
+Create the local `data` directory first so it is owned by your user and writable by the container, then start `silvercottage/clearheart:latest`:
 
 ```bash
 mkdir -p data
@@ -15,7 +15,7 @@ docker run -d \
   -p 3000:3000 \
   -v "$(pwd)/data:/app/data" \
   --restart unless-stopped \
-  sgkens/clearheart:latest
+  silvercottage/clearheart:latest
 ```
 
 Open **http://localhost:3000** in your browser.
@@ -56,7 +56,7 @@ PORT=8080 docker compose up -d
 ## Building Locally
 
 ```bash
-docker build -t sgkens/clearheart:latest .
+docker build -t silvercottage/clearheart:latest .
 ```
 
 The [Dockerfile](Dockerfile) runs two stages on `oven/bun:1-alpine`:
@@ -88,7 +88,7 @@ The [Dockerfile](Dockerfile) runs two stages on `oven/bun:1-alpine`:
 
 [.github/workflows/ci-docker.yml](.github/workflows/ci-docker.yml):
 - Runs `bun run lint` and `bun run build` on pushes and pull requests targeting `main` and `develop`, as well as `v*` tags.
-- Builds the Alpine image on every run, and pushes multi-arch (`linux/amd64`, `linux/arm64`) images to `sgkens/clearheart` on pushes to `main` or `v*` tags.
+- Builds the Alpine image on every run, and pushes multi-arch (`linux/amd64`, `linux/arm64`) images to `silvercottage/clearheart` on pushes to `main` or `v*` tags.
 
 ### Required Repository Secret
 

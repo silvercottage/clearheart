@@ -15,7 +15,7 @@ on:
 
 env:
   DOCKER_USERNAME: sgkens
-  IMAGE_NAME: sgkens/clearheart
+  IMAGE_NAME: silvercottage/clearheart
 
 jobs:
   check:
