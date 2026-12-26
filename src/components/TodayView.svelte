@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { onMount } from 'svelte';
   import type {
     ActiveTab,
     BPReading,
@@ -55,17 +56,45 @@
   let visibleRowCount = $state(25);
   let dismissedSampleNotice = $state(false);
 
-  const todayDate = new Date();
-  const todayKey = toLocalDateKey(todayDate);
-  const todayReadable = todayDate.toLocaleDateString('en-US', {
+  let now = $state(new Date());
+  const todayKey = $derived(toLocalDateKey(now));
+  const todayReadable = $derived(now.toLocaleDateString('en-US', {
     weekday: 'long',
     month: 'long',
     day: 'numeric',
     year: 'numeric',
+  }));
+  const lastWeekKey = $derived.by(() => {
+    const date = new Date(now.getTime());
+    date.setDate(date.getDate() - 7);
+    return toLocalDateKey(date);
+  });
+  const lastWeekReading = $derived.by(() => {
+    const currentMinutes = now.getHours() * 60 + now.getMinutes();
+    let closestReading: BPReading | undefined;
+    let closestDistance = Infinity;
+
+    for (const reading of readings) {
+      const date = new Date(reading.timestamp);
+      if (toLocalDateKey(date) !== lastWeekKey) continue;
+
+      const distance = Math.abs(date.getHours() * 60 + date.getMinutes() - currentMinutes);
+      if (distance < closestDistance) {
+        closestReading = reading;
+        closestDistance = distance;
+      }
+    }
+
+    return closestReading;
+  });
+
+  onMount(() => {
+    const timer = setInterval(() => (now = new Date()), 30_000);
+    return () => clearInterval(timer);
   });
 
   function getGreeting(): string {
-    const h = new Date().getHours();
+    const h = now.getHours();
     if (h < 12) return 'Good morning';
     if (h < 17) return 'Good afternoon';
     return 'Good evening';
@@ -83,7 +112,6 @@
   let todayDoses = $derived.by(() => {
     const activeMeds = medications.filter((m) => m.status === 'active');
     const items: TodayDoseItem[] = [];
-    const now = new Date();
 
     for (const med of activeMeds) {
       for (const time of med.scheduleTimes) {
@@ -91,7 +119,7 @@
           (l) => l.medicationId === med.id && l.date === todayKey && l.scheduledTime === time
         );
         const [h, m] = time.split(':').map(Number);
-        const schedDate = new Date();
+        const schedDate = new Date(now.getTime());
         schedDate.setHours(h, m, 0, 0);
         items.push({
           key: `${med.id}-${time}`,
@@ -261,7 +289,7 @@
         <button
           type="button"
           onclick={() => handleToggleDoseClick(overdueDoses[0])}
-          disabled={togglingDoseKey === overdueDoses[0].key}
+          disabled={togglingDoseKey !== null}
           class="min-h-[44px] px-5 py-2.5 bg-[#B45309] hover:bg-[#92400E] dark:bg-amber-600 dark:hover:bg-amber-500 text-white text-sm font-semibold rounded-lg transition-colors whitespace-nowrap shrink-0 cursor-pointer"
         >
           Mark {overdueDoses[0].medication.name} Taken
@@ -271,20 +299,22 @@
   {/if}
 
   <!-- Primary 2-Column Workspace: Latest Reading first on mobile, side-by-side on desktop -->
-  <section class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
+  <section class="grid grid-cols-1 lg:grid-cols-12 gap-4 sm:gap-6 items-stretch">
     <!-- Left 7 Cols (Desktop) / Second (Mobile): Today's Medication Checklist -->
     <div
       {@attach sentinelReactive()}
-      class="order-2 lg:order-1 lg:col-span-7 bg-white dark:bg-[#111B24] border border-slate-200 dark:border-slate-800 rounded-xl p-6 flex flex-col"
+      class="order-2 lg:order-1 lg:col-span-7 bg-white dark:bg-[#111B24] border border-slate-200 dark:border-slate-800 rounded-xl min-w-0 p-4 sm:p-6 flex flex-col"
     >
       <div class="pb-4 border-b border-slate-100 dark:border-slate-800 space-y-3">
-        <div class="flex items-baseline justify-between gap-4">
+        <div class="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-2">
           <div>
             <h2 class="text-lg font-bold text-[#111C22] dark:text-slate-100">Today's Heart Medications</h2>
             <p class="text-sm text-slate-500 dark:text-slate-400 mt-0.5 font-mono tabular-nums">
               {takenCountToday} of {todayDoses.length} doses taken today
-              <span class="mx-1.5" aria-hidden="true">·</span>
-              {adherence14.percentage}% adherence (14 days)
+              {#if adherence14.scheduled > 0}
+                <span class="mx-1.5" aria-hidden="true">·</span>
+                {adherence14.percentage}% adherence (14 days)
+              {/if}
             </p>
           </div>
           <button
@@ -360,7 +390,7 @@
                 role="checkbox"
                 aria-checked={item.isTaken}
                 onclick={() => handleToggleDoseClick(item)}
-                disabled={togglingDoseKey === item.key}
+                disabled={togglingDoseKey !== null}
                 class="min-h-[48px] px-4 py-2.5 rounded-lg text-[15px] font-semibold transition-colors flex items-center justify-center gap-2.5 whitespace-nowrap shrink-0 cursor-pointer border {item.isTaken
                   ? 'bg-[#F0FDF4] dark:bg-emerald-950/50 text-[#15803D] dark:text-emerald-300 border-[#BBF7D0] dark:border-emerald-800 hover:bg-[#DCFCE7] dark:hover:bg-emerald-950/80'
                   : item.isDueOrOverdue
@@ -393,9 +423,9 @@
     <!-- Right 5 Cols (Desktop) / First (Mobile): Latest Reading Focal Card -->
     <div
       {@attach sentinelReactive()}
-      class="order-1 lg:order-2 lg:col-span-5 bg-white dark:bg-[#111B24] border border-slate-200 dark:border-slate-800 rounded-xl p-6 flex flex-col justify-between"
+      class="order-1 lg:order-2 lg:col-span-5 bg-white dark:bg-[#111B24] border border-slate-200 dark:border-slate-800 rounded-xl min-w-0 p-4 sm:p-6 flex flex-col justify-between"
     >
-      <div class="flex items-baseline justify-between gap-2 pb-4 border-b border-slate-100 dark:border-slate-800">
+      <div class="flex flex-wrap items-baseline justify-between gap-2 pb-4 border-b border-slate-100 dark:border-slate-800">
         <h2 class="text-lg font-bold text-[#111C22] dark:text-slate-100">Latest Reading</h2>
         {#if latestReading}
           <span class="text-sm text-slate-500 dark:text-slate-400 font-mono tabular-nums">
@@ -407,8 +437,8 @@
       {#if latestReading && latestCategory}
         <div class="py-6 space-y-5 flex-1 flex flex-col justify-center">
           <div>
-            <div class="flex items-baseline gap-2">
-              <span class="text-5xl font-bold font-mono tabular-nums tracking-tight text-[#111C22] dark:text-white">
+            <div class="flex flex-wrap items-baseline gap-x-2">
+              <span class="text-4xl sm:text-5xl font-bold font-mono tabular-nums tracking-tight text-[#111C22] dark:text-white">
                 {latestReading.systolic}/{latestReading.diastolic}
               </span>
               <span class="text-base font-medium text-slate-500 dark:text-slate-400"><TermTip term="mmHg" /></span>
@@ -421,7 +451,7 @@
             </p>
           </div>
 
-          <div class="grid grid-cols-3 gap-4 pt-4 border-t border-slate-100 dark:border-slate-800">
+          <div class="grid grid-cols-3 gap-2 sm:gap-4 pt-4 border-t border-slate-100 dark:border-slate-800">
             <div>
               <p class="text-xs text-slate-500 dark:text-slate-400">Heart Rate</p>
               <p class="text-lg font-semibold font-mono tabular-nums text-[#111C22] dark:text-white mt-0.5">
@@ -461,12 +491,33 @@
             No blood pressure readings yet
           </p>
           <p class="text-sm text-slate-500 dark:text-slate-400 mt-1">
-            Tap "Log Reading" to record the first systolic, diastolic, and pulse values.
+            Record a reading to see your blood pressure and pulse here.
           </p>
         </div>
       {/if}
 
-      <div class="pt-4 border-t border-slate-100 dark:border-slate-800 flex items-center gap-2.5">
+      <section class="py-4 border-t border-slate-100 dark:border-slate-800">
+        <h3 class="text-sm font-semibold text-[#111C22] dark:text-slate-100">This time last week</h3>
+        {#if lastWeekReading}
+          <p class="mt-1 flex flex-wrap items-baseline gap-x-2">
+            <strong class="text-xl font-mono tabular-nums text-[#111C22] dark:text-white">
+              {lastWeekReading.systolic}/{lastWeekReading.diastolic}
+            </strong>
+            <span class="text-sm text-slate-600 dark:text-slate-400"><TermTip term="mmHg" /></span>
+          </p>
+          <p class="mt-0.5 text-sm text-slate-600 dark:text-slate-400">
+            <time datetime={lastWeekReading.timestamp}>
+              {formatDisplayDate(lastWeekReading.timestamp)} · {formatTime12h(lastWeekReading.timestamp)}
+            </time>
+          </p>
+        {:else}
+          <p class="mt-1 text-sm text-slate-600 dark:text-slate-400">
+            No reading on {formatDisplayDate(lastWeekKey)}.
+          </p>
+        {/if}
+      </section>
+
+      <div class="pt-4 border-t border-slate-100 dark:border-slate-800 flex flex-wrap items-center gap-2.5">
         <button
           type="button"
           onclick={() => onOpenLogModal()}
@@ -601,6 +652,7 @@
           </span>
           <input
             type="search"
+            aria-label="Search readings"
             bind:value={searchQuery}
             placeholder="Search notes, status, date..."
             class="min-h-[44px] pl-10 pr-4 w-full sm:w-56 bg-[#F7F9FA] dark:bg-[#0B1217] border border-slate-200 dark:border-slate-700 rounded-lg text-sm text-[#111C22] dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:bg-white dark:focus:bg-[#111B24] focus:outline-none focus:border-[#0F5C6E] dark:focus:border-teal-400"
@@ -608,15 +660,17 @@
         </div>
 
         <!-- Period Filter Segmented Control -->
-        <div class="flex items-center gap-1 p-1 bg-slate-100 dark:bg-[#0B1217] border border-transparent dark:border-slate-800 rounded-lg">
+        <div class="flex flex-wrap items-center gap-1 p-1 bg-slate-100 dark:bg-[#0B1217] border border-transparent dark:border-slate-800 rounded-lg">
           {#each [
             { id: 'all', label: 'All' },
             { id: 'morning', label: 'Morning' },
+            { id: 'afternoon', label: 'Afternoon' },
             { id: 'evening', label: 'Evening' },
           ] as opt}
             <button
               type="button"
               onclick={() => (periodFilter = opt.id as typeof periodFilter)}
+              aria-pressed={periodFilter === opt.id}
               class="min-h-[36px] px-3 text-sm font-medium rounded-md transition-colors whitespace-nowrap cursor-pointer {periodFilter === opt.id
                 ? 'bg-white dark:bg-[#1E2E3D] text-[#111C22] dark:text-white shadow-xs'
                 : 'text-slate-600 dark:text-slate-400 hover:text-[#111C22] dark:hover:text-white'}"

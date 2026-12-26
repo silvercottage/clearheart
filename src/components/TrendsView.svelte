@@ -1,5 +1,15 @@
 <script lang="ts">
-  import ApexCharts, { type ApexOptions } from 'apexcharts';
+  import { onMount } from 'svelte';
+  import type { ApexOptions } from 'apexcharts';
+  import ApexCharts from 'apexcharts/core';
+  import 'apexcharts/line';
+  import 'apexcharts/bar';
+  import 'apexcharts/pie';
+  import 'apexcharts/features/annotations';
+  import 'apexcharts/features/exports';
+  import 'apexcharts/features/keyboard';
+  import 'apexcharts/features/legend';
+  import 'apexcharts/features/toolbar';
   import type {
     BPReading,
     Medication,
@@ -49,7 +59,59 @@
     onOpenImportModal,
   }: Props = $props();
 
-  type ChartViewMode = 'timeline' | 'am_pm' | 'vascular' | 'zones';
+  const chartViews = [
+    { id: 'timeline', label: 'BP Timeline', styles: ['area', 'line', 'scatter', 'columns'] },
+    { id: 'am_pm', label: 'Morning vs. Evening', styles: ['columns', 'bars'] },
+    { id: 'vascular', label: 'Pulse & Vascular', styles: ['line', 'scatter', 'columns'] },
+    { id: 'zones', label: 'AHA Zones', styles: ['bars', 'columns', 'donut', 'pie'] },
+  ] as const;
+
+  type ChartViewMode = typeof chartViews[number]['id'];
+  type ChartStyle = typeof chartViews[number]['styles'][number];
+
+  const chartStyleLabels: Record<ChartStyle, string> = {
+    area: 'Area',
+    line: 'Line',
+    scatter: 'Scatter',
+    columns: 'Columns',
+    bars: 'Horizontal bars',
+    donut: 'Donut',
+    pie: 'Pie',
+  };
+  const chartStyleStorageKey = 'clearheart_chart_styles';
+
+  let chartStyles = $state<Record<ChartViewMode, ChartStyle>>({
+    timeline: 'area',
+    am_pm: 'columns',
+    vascular: 'line',
+    zones: 'bars',
+  });
+
+  onMount(() => {
+    try {
+      const saved: Partial<Record<ChartViewMode, unknown>> =
+        JSON.parse(localStorage.getItem(chartStyleStorageKey) ?? '{}') ?? {};
+
+      for (const view of chartViews) {
+        const savedStyle = view.styles.find((style) => style === saved[view.id]);
+        if (savedStyle) chartStyles[view.id] = savedStyle;
+      }
+    } catch {
+      // Use the defaults when browser storage is unavailable or invalid.
+    }
+  });
+
+  function selectChartStyle(value: string) {
+    const style = availableChartStyles.find((option) => option === value);
+    if (!style) return;
+
+    chartStyles[chartMode] = style;
+    try {
+      localStorage.setItem(chartStyleStorageKey, JSON.stringify(chartStyles));
+    } catch {
+      // The selection still applies to this view.
+    }
+  }
 
   function shiftDateKey(dateKey: string, deltaDays: number): string {
     const d = new Date(`${dateKey}T12:00:00`);
@@ -70,6 +132,8 @@
   let startDate = $state(shiftDateKey(todayKey, -29));
   let endDate = $state(todayKey);
   let chartMode = $state<ChartViewMode>('timeline');
+  let availableChartStyles = $derived(chartViews.find((view) => view.id === chartMode)?.styles ?? []);
+  let chartStyle = $derived(chartStyles[chartMode]);
   let selectedChangeId = $state<string>('');
   let chartHostEl = $state<HTMLDivElement | null>(null);
 
@@ -211,7 +275,6 @@
 
   interface DailyPoint {
     dateKey: string;
-    label: string;
     sys: number;
     dia: number;
     pulse: number;
@@ -238,7 +301,6 @@
 
       points.push({
         dateKey,
-        label: formatShortDate(dateKey),
         sys,
         dia,
         pulse: avg(list.map((r) => r.pulse)),
@@ -261,7 +323,7 @@
         const match = dailySeries.find((p) => p.dateKey >= chg.effectiveDate);
         if (match) {
           markers.push({
-            xCategory: match.label,
+            xCategory: match.dateKey,
             label: `${chg.medicationName} ${chg.newDosage}`,
             detail: `${formatChangeTypeLabel(chg.changeType)} (${chg.previousDosage} → ${chg.newDosage})`,
             dateKey: chg.effectiveDate,
@@ -277,6 +339,10 @@
     const container = chartHostEl;
     const seriesData = dailySeries;
     const mode = chartMode;
+    const style = chartStyle;
+    const isColumn = style === 'columns';
+    const isScatter = style === 'scatter';
+    const chartType = style === 'columns' || style === 'bars' ? 'bar' : style;
     const sum = summary;
     const markers = visibleChangeMarkers;
     const dark = isDark ?? profile.darkMode;
@@ -303,6 +369,19 @@
     const mapColor = dark ? '#38BDF8' : '#0369A1';
     const ppColor = dark ? '#FBBF24' : '#B45309';
 
+    const dateAxis = {
+      categories: seriesData.map((point) => point.dateKey),
+      labels: {
+        formatter: formatShortDate,
+        style: { colors: textColor, fontFamily: 'IBM Plex Mono, monospace', fontSize: '11px' },
+      },
+    };
+    const dateTooltip: NonNullable<ApexOptions['tooltip']>['x'] = {
+      formatter: (value, point) => {
+        const date = seriesData[point?.dataPointIndex ?? -1]?.dateKey;
+        return date ? formatDisplayDate(date) : String(value);
+      },
+    };
     let options: ApexOptions;
 
     if (mode === 'timeline') {
@@ -375,7 +454,7 @@
 
       options = {
         chart: {
-          type: 'area',
+          type: chartType,
           height: 365,
           background: 'transparent',
           fontFamily: 'DM Sans, sans-serif',
@@ -396,8 +475,8 @@
         theme: { mode: dark ? 'dark' : 'light' },
         series: activeSeries,
         colors: activeColors,
-        stroke: { curve: 'smooth', width: 2.75 },
-        fill: {
+        stroke: { curve: 'smooth', width: isColumn || isScatter ? 0 : 2.75 },
+        fill: style === 'area' ? {
           type: 'gradient',
           gradient: {
             shadeIntensity: 1,
@@ -405,9 +484,9 @@
             opacityTo: 0.02,
             stops: [0, 95, 100],
           },
-        },
+        } : { type: 'solid', opacity: 1 },
         markers: {
-          size: 4,
+          size: isColumn ? 0 : 4,
           strokeWidth: 2,
           strokeColors: dark ? '#0F171E' : '#FFFFFF',
           hover: { size: 6 },
@@ -416,15 +495,12 @@
         legend: { show: false },
         grid: { borderColor: gridColor, strokeDashArray: 3 },
         xaxis: {
-          categories: seriesData.map((p) => p.label),
-          labels: {
-            style: { colors: textColor, fontFamily: 'IBM Plex Mono, monospace', fontSize: '11px' },
-          },
+          ...dateAxis,
           axisBorder: { color: gridColor },
           axisTicks: { color: gridColor },
         },
         yaxis: {
-          min: 50,
+          min: isColumn ? 0 : Math.min(50, ...seriesData.map((point) => point.dia - 5)),
           max: Math.max(165, ...seriesData.map((p) => p.sys + 12)),
           title: {
             text: 'mmHg',
@@ -440,30 +516,38 @@
         },
         tooltip: {
           theme: dark ? 'dark' : 'light',
-          shared: true,
+          shared: !isScatter,
+          intersect: isScatter,
+          x: dateTooltip,
           y: {
-            formatter: (val: number) => `${val} mmHg`,
+            formatter: (val) => val === null ? undefined : `${val} mmHg`,
           },
         },
         noData: {
-          text: 'Select Systolic or Diastolic above to display the trend line.',
+          text: 'Select Systolic or Diastolic above to display the chart.',
           style: { color: textColor, fontSize: '14px' },
         },
       };
     } else if (mode === 'am_pm') {
       const activeSeries: { name: string; data: number[] }[] = [];
       const activeColors: string[] = [];
+      const periods = [
+        { label: 'Morning', average: sum.morningAvg },
+        { label: 'Evening', average: sum.eveningAvg },
+      ].flatMap(({ label, average }) => average ? [{ label, ...average }] : []);
+      const horizontal = style === 'bars';
+
       if (incSys) {
         activeSeries.push({
           name: 'Systolic (mmHg)',
-          data: [sum.morningAvg?.systolic ?? 0, sum.eveningAvg?.systolic ?? 0],
+          data: periods.map((period) => period.systolic),
         });
         activeColors.push(sysColor);
       }
       if (incDia) {
         activeSeries.push({
           name: 'Diastolic (mmHg)',
-          data: [sum.morningAvg?.diastolic ?? 0, sum.eveningAvg?.diastolic ?? 0],
+          data: periods.map((period) => period.diastolic),
         });
         activeColors.push(diaColor);
       }
@@ -482,23 +566,26 @@
         plotOptions: {
           bar: {
             borderRadius: 7,
+            horizontal,
             columnWidth: '42%',
+            barHeight: '58%',
             dataLabels: { position: 'top' },
           },
         },
         dataLabels: {
           enabled: true,
-          offsetY: -22,
+          offsetX: horizontal ? 12 : 0,
+          offsetY: horizontal ? 0 : -22,
           style: {
             fontSize: '12px',
             fontFamily: 'IBM Plex Mono, monospace',
             colors: [dark ? '#E2E8F0' : '#111C22'],
           },
         },
-        legend: { show: false },
+        legend: { show: true, labels: { colors: textColor } },
         grid: { borderColor: gridColor, strokeDashArray: 3 },
         xaxis: {
-          categories: ['Morning Average', 'Evening Average'],
+          categories: periods.map((period) => period.label),
           labels: {
             style: {
               colors: dark ? '#E2E8F0' : '#111C22',
@@ -510,7 +597,7 @@
         yaxis: {
           min: 0,
           max: Math.max(165, (sum.morningAvg?.systolic ?? 140) + 20, (sum.eveningAvg?.systolic ?? 140) + 20),
-          title: { text: 'mmHg', style: { color: textColor } },
+          title: horizontal ? undefined : { text: 'mmHg', style: { color: textColor } },
           labels: {
             style: { colors: textColor, fontFamily: 'IBM Plex Mono, monospace', fontSize: '11px' },
           },
@@ -528,26 +615,30 @@
       const activeSeries: { name: string; data: number[] }[] = [];
       const activeColors: string[] = [];
       const dashArray: number[] = [];
+      const units: string[] = [];
 
       if (incPulse) {
         activeSeries.push({ name: 'Heart Rate (BPM)', data: seriesData.map((p) => p.pulse) });
         activeColors.push(pulseColor);
+        units.push('BPM');
         dashArray.push(0);
       }
       if (incMap) {
         activeSeries.push({ name: 'Mean Arterial Pressure (MAP)', data: seriesData.map((p) => p.map) });
         activeColors.push(mapColor);
+        units.push('mmHg');
         dashArray.push(0);
       }
       if (incPp) {
         activeSeries.push({ name: 'Pulse Pressure (SYS − DIA)', data: seriesData.map((p) => p.pp) });
         activeColors.push(ppColor);
+        units.push('mmHg');
         dashArray.push(5);
       }
 
       options = {
         chart: {
-          type: 'line',
+          type: chartType,
           height: 355,
           background: 'transparent',
           fontFamily: 'DM Sans, sans-serif',
@@ -556,24 +647,26 @@
         theme: { mode: dark ? 'dark' : 'light' },
         series: activeSeries,
         colors: activeColors,
-        stroke: { curve: 'smooth', width: 2.5, dashArray },
-        markers: { size: 3.5, strokeWidth: 2, strokeColors: dark ? '#0F171E' : '#FFFFFF' },
+        stroke: { curve: 'smooth', width: isColumn || isScatter ? 0 : 2.5, dashArray },
+        markers: { size: isColumn ? 0 : 3.5, strokeWidth: 2, strokeColors: dark ? '#0F171E' : '#FFFFFF' },
         legend: { show: false },
         grid: { borderColor: gridColor, strokeDashArray: 3 },
-        xaxis: {
-          categories: seriesData.map((p) => p.label),
-          labels: {
-            style: { colors: textColor, fontFamily: 'IBM Plex Mono, monospace', fontSize: '11px' },
-          },
-        },
+        xaxis: dateAxis,
         yaxis: {
-          min: 30,
-          max: 125,
+          min: isColumn ? 0 : Math.min(30, ...activeSeries.map(({ data }) => Math.min(...data))),
           labels: {
             style: { colors: textColor, fontFamily: 'IBM Plex Mono, monospace', fontSize: '11px' },
           },
         },
-        tooltip: { theme: dark ? 'dark' : 'light', shared: true },
+        tooltip: {
+          theme: dark ? 'dark' : 'light',
+          shared: !isScatter,
+          intersect: isScatter,
+          x: dateTooltip,
+          y: units.map((unit) => ({
+            formatter: (value) => value === null ? undefined : `${value} ${unit}`,
+          })),
+        },
         noData: {
           text: 'Select a vascular metric above to view its trend.',
           style: { color: textColor, fontSize: '14px' },
@@ -581,25 +674,25 @@
       };
     } else {
       const zoneKeys = ['normal', 'elevated', 'stage1', 'stage2', 'crisis'] as const;
+      const counts = zoneKeys.map((key) => sum.categoryCounts[key]);
+      const labels = zoneKeys.map((key) => BP_CATEGORIES[key].label);
+      const isCircular = style === 'donut' || style === 'pie';
+      const percentage = (count: number) => Math.round((count / sum.count) * 100);
       options = {
         chart: {
-          type: 'bar',
+          type: chartType,
           height: 330,
           background: 'transparent',
           fontFamily: 'DM Sans, sans-serif',
           toolbar: { show: false },
         },
         theme: { mode: dark ? 'dark' : 'light' },
-        series: [
-          {
-            name: 'Readings',
-            data: zoneKeys.map((k) => sum.categoryCounts[k]),
-          },
-        ],
-        colors: zoneKeys.map((k) => BP_CATEGORIES[k].accentHex),
+        series: isCircular ? counts : [{ name: 'Readings', data: counts }],
+        labels,
+        colors: zoneKeys.map((key) => BP_CATEGORIES[key].accentHex),
         plotOptions: {
           bar: {
-            horizontal: true,
+            horizontal: style === 'bars',
             distributed: true,
             borderRadius: 6,
             barHeight: '55%',
@@ -607,19 +700,21 @@
         },
         dataLabels: {
           enabled: true,
-          formatter: (val: number) => {
-            const pct = sum.count > 0 ? Math.round((val / sum.count) * 100) : 0;
-            return `${val} (${pct}%)`;
+          formatter: (value, options) => {
+            const count = isCircular ? counts[options?.seriesIndex ?? -1] : Number(value);
+            return count ? `${count} (${percentage(count)}%)` : '';
           },
-          style: {
-            fontFamily: 'IBM Plex Mono, monospace',
-            fontSize: '12px',
-          },
+          style: { fontFamily: 'IBM Plex Mono, monospace', fontSize: '12px' },
         },
-        legend: { show: false },
+        legend: {
+          show: isCircular,
+          position: 'bottom',
+          labels: { colors: textColor },
+          onItemClick: { toggleDataSeries: false },
+        },
         grid: { borderColor: gridColor, strokeDashArray: 3 },
         xaxis: {
-          categories: zoneKeys.map((k) => BP_CATEGORIES[k].label),
+          categories: labels,
           labels: {
             style: { colors: textColor, fontFamily: 'IBM Plex Mono, monospace', fontSize: '11px' },
           },
@@ -636,10 +731,7 @@
         tooltip: {
           theme: dark ? 'dark' : 'light',
           y: {
-            formatter: (val: number) => {
-              const pct = sum.count > 0 ? Math.round((val / sum.count) * 100) : 0;
-              return `${val} readings (${pct}%)`;
-            },
+            formatter: (value) => value === null ? undefined : `${value} readings (${percentage(value)}%)`,
           },
         },
       };
@@ -661,12 +753,6 @@
     { id: 'all', label: 'All History' },
   ];
 
-  const chartViews: { id: ChartViewMode; label: string }[] = [
-    { id: 'timeline', label: 'BP Timeline' },
-    { id: 'am_pm', label: 'Morning vs. Evening' },
-    { id: 'vascular', label: 'Pulse & Vascular' },
-    { id: 'zones', label: 'AHA Zones' },
-  ];
 </script>
 
 <div class="space-y-8">
@@ -885,12 +971,13 @@
         </p>
       </div>
 
-      <div class="flex items-center gap-1 p-1 bg-slate-100 dark:bg-[#0B1217] border border-transparent dark:border-slate-800 rounded-lg overflow-x-auto max-w-full">
+      <div class="grid grid-cols-2 gap-1 rounded-lg border border-transparent bg-slate-100 p-1 dark:border-slate-800 dark:bg-[#0B1217] sm:flex sm:flex-wrap">
         {#each chartViews as view}
           <button
             type="button"
             onclick={() => (chartMode = view.id)}
-            class="min-h-[38px] px-3.5 text-sm font-medium rounded-md transition-colors whitespace-nowrap shrink-0 cursor-pointer {chartMode === view.id
+            aria-pressed={chartMode === view.id}
+            class="min-h-[44px] rounded-md px-2 text-sm font-medium transition-colors cursor-pointer sm:px-3.5 {chartMode === view.id
               ? 'bg-white dark:bg-[#1E2E3D] text-[#111C22] dark:text-white shadow-xs'
               : 'text-slate-600 dark:text-slate-400 hover:text-[#111C22] dark:hover:text-white'}"
           >
@@ -898,6 +985,30 @@
           </button>
         {/each}
       </div>
+    </div>
+
+    <div class="mt-4 flex flex-wrap items-center gap-x-4 gap-y-2">
+      <label class="inline-flex items-center gap-2 text-sm font-medium text-[#111C22] dark:text-slate-100">
+        <span>Chart type</span>
+        <select
+          value={chartStyle}
+          onchange={(event) => selectChartStyle(event.currentTarget.value)}
+          class="min-h-[44px] min-w-36 rounded-lg border border-slate-300 bg-white px-3 text-sm dark:border-slate-700 dark:bg-[#0B1217]"
+        >
+          {#each availableChartStyles as style (style)}
+            <option value={style}>{chartStyleLabels[style]}</option>
+          {/each}
+        </select>
+      </label>
+      {#if chartMode === 'am_pm' && dailySeries.length > 0 && (!summary.morningAvg || !summary.eveningAvg)}
+        <p class="text-sm text-slate-600 dark:text-slate-400">
+          {#if !summary.morningAvg && !summary.eveningAvg}
+            No morning or evening readings in this date range.
+          {:else}
+            No {summary.morningAvg ? 'evening' : 'morning'} readings in this date range.
+          {/if}
+        </p>
+      {/if}
     </div>
 
     <!-- Explicit Interactive Circular Check Toggles for Chart Series -->
@@ -1088,7 +1199,7 @@
           </button>
         </div>
       </div>
-    {:else}
+    {:else if chartMode !== 'am_pm' || summary.morningAvg || summary.eveningAvg}
       <div class="pt-4 min-h-[365px] w-full">
         <div bind:this={chartHostEl} class="w-full"></div>
       </div>

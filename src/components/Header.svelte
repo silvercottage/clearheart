@@ -26,12 +26,12 @@
     ? 'border-slate-300/90 dark:border-slate-700/90 shadow-sm shadow-slate-900/5 dark:shadow-black/30'
     : 'border-slate-200 dark:border-slate-800'}"
 >
-  <div class="w-full px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-8">
+  <div class="w-full px-3 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-2 sm:gap-4 xl:gap-8">
     <!-- Zone 1: Unique ClearHeart emblem + single-line brand wordmark -->
     <button
       type="button"
       onclick={() => onSelectTab('today')}
-      class="flex items-center gap-2.5 text-xl font-bold tracking-tight text-[#111C22] dark:text-slate-100 hover:text-[#0F5C6E] dark:hover:text-teal-300 transition-colors whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#0F5C6E] rounded"
+      class="flex items-center gap-1.5 sm:gap-2.5 text-xl font-bold tracking-tight text-[#111C22] dark:text-slate-100 hover:text-[#0F5C6E] dark:hover:text-teal-300 transition-colors whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#0F5C6E] rounded"
       style="font-family: var(--font-display);"
     >
       <ClearHeartLogo size={30} />
@@ -39,7 +39,7 @@
     </button>
 
     <!-- Zone 2: Clean single-line typography + icon navigation links -->
-    <nav class="hidden md:flex items-center gap-6" aria-label="Main navigation">
+    <nav class="hidden lg:flex items-center gap-4 xl:gap-6" aria-label="Main navigation">
       {#each navItems as item}
         <button
           type="button"
@@ -65,7 +65,7 @@
       <button
         type="button"
         onclick={onOpenLogModal}
-        class="min-h-[44px] px-5 py-2.5 bg-[#0F5C6E] hover:bg-[#0B4654] dark:bg-teal-600 dark:hover:bg-teal-500 active:scale-[0.99] text-white text-[15px] font-semibold rounded-lg transition-all flex items-center gap-2 whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0F5C6E]"
+        class="min-h-[44px] px-2.5 sm:px-5 py-2.5 bg-[#0F5C6E] hover:bg-[#0B4654] dark:bg-teal-600 dark:hover:bg-teal-500 active:scale-[0.99] text-white text-[15px] font-semibold rounded-lg transition-all flex items-center gap-2 whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0F5C6E]"
       >
         <Icon name="plus" size={18} />
         <span>Log Reading</span>
@@ -76,21 +76,21 @@
 
 <!-- Mobile thumb-zone bottom navigation (within 15% sticky height cap) -->
 <nav
-  class="no-print md:hidden fixed bottom-0 left-0 right-0 z-40 bg-white/95 dark:bg-[#0F171E]/95 backdrop-blur-md border-t border-slate-200 dark:border-slate-800"
+  class="no-print lg:hidden fixed bottom-0 left-0 right-0 z-40 bg-white/95 dark:bg-[#0F171E]/95 backdrop-blur-md border-t border-slate-200 dark:border-slate-800"
   aria-label="Mobile navigation"
 >
-  <div class="grid grid-cols-4 h-16">
+  <div class="grid grid-cols-4 min-h-[4rem] pb-[env(safe-area-inset-bottom)]">
     {#each navItems as item}
       <button
         type="button"
         onclick={() => onSelectTab(item.id)}
-        class="flex flex-col items-center justify-center gap-1 min-h-[44px] cursor-pointer transition-colors {activeTab === item.id
+        class="flex flex-col items-center justify-center gap-1 min-h-[4rem] cursor-pointer transition-colors {activeTab === item.id
           ? 'text-[#0F5C6E] dark:text-teal-400 font-semibold'
           : 'text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200'}"
         aria-current={activeTab === item.id ? 'page' : undefined}
       >
         <Icon name={item.icon} size={20} />
-        <span class="text-[11px] leading-none whitespace-nowrap">{item.label}</span>
+        <span class="px-1 text-center text-[11px] leading-tight">{item.label}</span>
       </button>
     {/each}
   </div>

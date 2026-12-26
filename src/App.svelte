@@ -8,7 +8,6 @@
   import LogReadingModal from './components/LogReadingModal.svelte';
   import MedicationsView from './components/MedicationsView.svelte';
   import TodayView from './components/TodayView.svelte';
-  import TrendsView from './components/TrendsView.svelte';
   import UserSettingsModal from './components/UserSettingsModal.svelte';
   import type {
     ActiveTab,
@@ -73,6 +72,7 @@
 
   onMount(() => {
     const lume = new Lume({
+      selector: ':is([data-lume], [data-lume-content]):not(#log-reading-dialog *)',
       offset: 10,
       smart: true,
       motion: 'lift',
@@ -150,17 +150,33 @@
     showLogModal = true;
   }
 
-  async function runMutation(action: () => Promise<AppDataState>) {
+  let mutationQueue: Promise<unknown> = Promise.resolve();
+  let pendingMutations = 0;
+
+  async function enqueueMutation<T>(action: () => Promise<T>) {
+    pendingMutations += 1;
     isSaving = true;
-    errorBanner = '';
+    const result = mutationQueue.then(async () => {
+      errorBanner = '';
+      return action();
+    });
+    mutationQueue = result.catch(() => {});
+
     try {
-      appState = await action();
+      return await result;
     } catch (err) {
       errorBanner = err instanceof Error ? err.message : 'Unable to save changes.';
       throw err;
     } finally {
-      isSaving = false;
+      pendingMutations -= 1;
+      isSaving = pendingMutations > 0;
     }
+  }
+
+  function runMutation(action: () => Promise<AppDataState>) {
+    return enqueueMutation(async () => {
+      appState = await action();
+    });
   }
 
   async function handleSaveReading(payload: Omit<BPReading, 'id'> & { id?: string }) {
@@ -288,9 +304,7 @@
     mode: 'merge' | 'replace',
     medications?: { name: string; dosage: string; scheduleTimes?: string[] }[]
   ) {
-    isSaving = true;
-    errorBanner = '';
-    try {
+    return enqueueMutation(async () => {
       const res = await importReadingsApi(readings, mode, medications);
       appState = res.state;
       return {
@@ -299,12 +313,7 @@
         skippedDuplicates: res.skippedDuplicates,
         rejectedCount: res.rejectedCount,
       };
-    } catch (err) {
-      errorBanner = err instanceof Error ? err.message : 'Unable to import readings.';
-      throw err;
-    } finally {
-      isSaving = false;
-    }
+    });
   }
 </script>
 
@@ -323,7 +332,7 @@
     onOpenLogModal={() => openLogModal()}
   />
 
-  <main class="flex-1 w-full px-4 sm:px-6 lg:px-8 pt-5 pb-24 md:pb-12">
+  <main class="flex-1 w-full px-4 sm:px-6 lg:px-8 pt-5 pb-8 lg:pb-12">
     <!-- Global Workspace Utility Bar (Active Monitor Summary + Settings, Import, Large Text, Dark Mode) -->
     {#if appState}
       <div class="no-print mb-6 flex flex-wrap items-center justify-between gap-3">
@@ -362,6 +371,7 @@
           <button
             type="button"
             onclick={handleToggleLargeText}
+            disabled={isSaving}
             aria-pressed={appState.profile.largeTextMode}
             class="min-h-[40px] px-3 sm:px-3.5 py-1.5 text-sm font-medium rounded-lg border transition-colors inline-flex items-center gap-1.5 sm:gap-2 cursor-pointer whitespace-nowrap {appState.profile.largeTextMode
               ? 'bg-[#0F5C6E] dark:bg-teal-600 text-white border-[#0F5C6E] dark:border-teal-500'
@@ -375,6 +385,7 @@
           <button
             type="button"
             onclick={handleToggleDarkMode}
+            disabled={isSaving}
             title="Cycle theme: System, Light, or Dark"
             class="min-h-[40px] px-3 sm:px-3.5 py-1.5 text-sm font-medium rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#111B24] text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors inline-flex items-center gap-1.5 sm:gap-2 cursor-pointer whitespace-nowrap"
           >
@@ -426,16 +437,22 @@
           onOpenSettings={() => (showSettingsModal = true)}
         />
       {:else if activeTab === 'trends'}
-        <TrendsView
-          profile={appState.profile}
-          readings={appState.readings}
-          medications={appState.medications}
-          medicationChanges={appState.medicationChanges}
-          doseLogs={appState.doseLogs}
-          isDark={resolvedDark}
-          onOpenLogModal={() => openLogModal()}
-          onOpenImportModal={() => (showImportModal = true)}
-        />
+        {#await import('./components/TrendsView.svelte')}
+          <p role="status">Loading trends…</p>
+        {:then { default: TrendsView }}
+          <TrendsView
+            profile={appState.profile}
+            readings={appState.readings}
+            medications={appState.medications}
+            medicationChanges={appState.medicationChanges}
+            doseLogs={appState.doseLogs}
+            isDark={resolvedDark}
+            onOpenLogModal={() => openLogModal()}
+            onOpenImportModal={() => (showImportModal = true)}
+          />
+        {:catch}
+          <p role="alert">Could not load trends. Reload the page and try again.</p>
+        {/await}
       {:else if activeTab === 'medications'}
         <MedicationsView
           medications={appState.medications}
@@ -459,7 +476,7 @@
     {/if}
   </main>
 
-  <footer class="no-print border-t border-slate-200 dark:border-slate-800 bg-white dark:bg-[#0F171E] mt-auto mb-16 md:mb-0 transition-colors">
+  <footer class="no-print border-t border-slate-200 dark:border-slate-800 bg-white dark:bg-[#0F171E] mt-auto mb-[calc(4rem+env(safe-area-inset-bottom))] lg:mb-0 transition-colors">
     <div class="w-full px-4 sm:px-6 lg:px-8 py-4 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-slate-500 dark:text-slate-400">
       <span>ClearHeart · Personal Blood Pressure &amp; Heart Medication Log</span>
       <span>For home tracking &amp; doctor visits — always consult a physician before changing medication.</span>
@@ -502,7 +519,7 @@
   <div
     role="status"
     aria-live="polite"
-    class="no-print toast-enter fixed bottom-20 md:bottom-6 right-4 sm:right-6 z-50 max-w-sm bg-[#111C22] dark:bg-slate-100 text-white dark:text-[#0B1217] px-4 py-3 rounded-xl shadow-lg shadow-slate-900/20 border border-slate-800 dark:border-slate-300 flex items-center gap-3 text-sm font-medium"
+    class="no-print toast-enter fixed bottom-[calc(5rem+env(safe-area-inset-bottom))] lg:bottom-6 right-4 sm:right-6 z-50 max-w-sm bg-[#111C22] dark:bg-slate-100 text-white dark:text-[#0B1217] px-4 py-3 rounded-xl shadow-lg shadow-slate-900/20 border border-slate-800 dark:border-slate-300 flex items-center gap-3 text-sm font-medium"
   >
     <span class="w-5 h-5 rounded-full bg-emerald-500 dark:bg-emerald-600 text-white flex items-center justify-center shrink-0">
       <Icon name="check" size={12} />

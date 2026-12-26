@@ -26,6 +26,22 @@ export default defineConfig(() => {
         },
       },
     ],
+    build: {
+      // ApexCharts ships a single ~574 kB core module, loaded only on Trends.
+      chunkSizeWarningLimit: 600,
+      rolldownOptions: {
+        output: {
+          codeSplitting: {
+            groups: [
+              {
+                name: 'apexcharts-core',
+                test: /[\/]apexcharts[\/]dist[\/]core\.esm\.js$/,
+              },
+            ],
+          },
+        },
+      },
+    },
     resolve: {
       alias: {
         '@': path.resolve(import.meta.dirname, '.'),

@@ -1,5 +1,3 @@
-import { jsPDF } from 'jspdf';
-import autoTable from 'jspdf-autotable';
 import type {
   BPReading,
   Medication,
@@ -91,7 +89,7 @@ export function downloadDoctorCsv(
   URL.revokeObjectURL(url);
 }
 
-export function downloadDoctorPdf(params: {
+export async function downloadDoctorPdf(params: {
   profile: PatientProfile;
   readings: BPReading[];
   allReadings: BPReading[];
@@ -100,7 +98,11 @@ export function downloadDoctorPdf(params: {
   doseLogs: MedicationDoseLog[];
   startDate: string;
   endDate: string;
-}): void {
+}): Promise<void> {
+  const [{ jsPDF }, { default: autoTable }] = await Promise.all([
+    import('jspdf'),
+    import('jspdf-autotable'),
+  ]);
   const {
     profile,
     readings,
