@@ -186,6 +186,16 @@ function validateProfilePayload(body: Record<string, unknown>, current: PatientP
       ? body.gender
       : current.gender ?? 'unspecified';
 
+  const accentColor =
+    body.accentColor === 'teal' ||
+    body.accentColor === 'blue' ||
+    body.accentColor === 'indigo' ||
+    body.accentColor === 'emerald' ||
+    body.accentColor === 'rose' ||
+    body.accentColor === 'amber'
+      ? body.accentColor
+      : current.accentColor ?? 'teal';
+
   return {
     name,
     gender,
@@ -206,6 +216,7 @@ function validateProfilePayload(body: Record<string, unknown>, current: PatientP
             ? body.darkMode
             : current.darkMode,
     themeMode,
+    accentColor,
     monitorType,
     monitorModel: cleanString(body.monitorModel, 120),
     cuffSize,

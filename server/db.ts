@@ -127,6 +127,7 @@ export async function initDatabase(): Promise<void> {
       large_text_mode INTEGER NOT NULL DEFAULT 0,
       dark_mode INTEGER NOT NULL DEFAULT 0,
       theme_mode TEXT NOT NULL DEFAULT 'system',
+      accent_color TEXT NOT NULL DEFAULT 'teal',
       monitor_type TEXT NOT NULL DEFAULT 'upper_arm_auto',
       monitor_model TEXT NOT NULL DEFAULT '',
       cuff_size TEXT NOT NULL DEFAULT 'standard',
@@ -196,6 +197,7 @@ export async function initDatabase(): Promise<void> {
     ['dark_mode', 'INTEGER NOT NULL DEFAULT 0'],
     ['theme_mode', "TEXT NOT NULL DEFAULT 'system'"],
     ['gender', "TEXT NOT NULL DEFAULT 'unspecified'"],
+    ['accent_color', "TEXT NOT NULL DEFAULT 'teal'"],
     ['monitor_type', "TEXT NOT NULL DEFAULT 'upper_arm_auto'"],
     ['monitor_model', "TEXT NOT NULL DEFAULT ''"],
     ['cuff_size', "TEXT NOT NULL DEFAULT 'standard'"],
@@ -251,6 +253,15 @@ export function getFullState(): AppDataState {
             : Number(pRow.dark_mode ?? 0) === 1
               ? 'dark'
               : 'system'
+        ),
+        accentColor: (
+          pRow.accent_color === 'blue' ||
+          pRow.accent_color === 'indigo' ||
+          pRow.accent_color === 'emerald' ||
+          pRow.accent_color === 'rose' ||
+          pRow.accent_color === 'amber'
+            ? pRow.accent_color
+            : 'teal'
         ),
         monitorType: (String(pRow.monitor_type ?? 'upper_arm_auto') as PatientProfile['monitorType']),
         monitorModel: String(pRow.monitor_model ?? ''),
@@ -346,10 +357,10 @@ export function replaceAllData(state: AppDataState): AppDataState {
     db.prepare(
       `INSERT INTO patient_profile (
         id, name, gender, date_of_birth, doctor_name, clinic_name, doctor_phone,
-        target_systolic, target_diastolic, large_text_mode, dark_mode, theme_mode,
+        target_systolic, target_diastolic, large_text_mode, dark_mode, theme_mode, accent_color,
         monitor_type, monitor_model, cuff_size, default_arm, default_posture,
         monitor_calibrated_date, is_sample_data
-      ) VALUES (1, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
+      ) VALUES (1, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
     ).run(
       state.profile.name,
       state.profile.gender ?? 'unspecified',
@@ -362,6 +373,7 @@ export function replaceAllData(state: AppDataState): AppDataState {
       state.profile.largeTextMode ? 1 : 0,
       state.profile.darkMode ? 1 : 0,
       state.profile.themeMode ?? 'system',
+      state.profile.accentColor ?? 'teal',
       state.profile.monitorType,
       state.profile.monitorModel,
       state.profile.cuffSize,
@@ -664,6 +676,7 @@ export function saveProfile(profile: PatientProfile): PatientProfile {
       large_text_mode = ?,
       dark_mode = ?,
       theme_mode = ?,
+      accent_color = ?,
       monitor_type = ?,
       monitor_model = ?,
       cuff_size = ?,
@@ -684,6 +697,7 @@ export function saveProfile(profile: PatientProfile): PatientProfile {
     profile.largeTextMode ? 1 : 0,
     profile.darkMode ? 1 : 0,
     profile.themeMode ?? 'system',
+    profile.accentColor ?? 'teal',
     profile.monitorType,
     profile.monitorModel,
     profile.cuffSize,

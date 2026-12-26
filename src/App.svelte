@@ -119,10 +119,13 @@
 
   $effect(() => {
     document.documentElement.classList.toggle('dark', resolvedDark);
+    const accent = appState?.profile.accentColor ?? 'teal';
+    document.documentElement.setAttribute('data-accent', accent);
     if (!appState) return;
     try {
       window.localStorage.setItem('clearheart_theme_mode', themeMode);
       window.localStorage.setItem('clearheart_dark_mode', resolvedDark ? '1' : '0');
+      window.localStorage.setItem('clearheart_accent_color', accent);
     } catch {
       // Ignore storage errors
     }

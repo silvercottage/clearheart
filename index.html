@@ -34,6 +34,10 @@
         if (themeMode === 'dark' || (themeMode === 'system' && prefersDark)) {
           document.documentElement.classList.add('dark');
         }
+        var accent = localStorage.getItem('clearheart_accent_color');
+        if (accent) {
+          document.documentElement.setAttribute('data-accent', accent);
+        }
       } catch (e) {}
     </script>
     <div id="root"></div>

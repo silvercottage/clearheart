@@ -1,5 +1,6 @@
 <script lang="ts">
   import type {
+    AccentColor,
     ArmUsed,
     CuffSize,
     MonitorType,
@@ -8,7 +9,7 @@
     PostureUsed,
     ThemeMode,
   } from '../types/health';
-  import { CUFF_SIZE_OPTIONS, MONITOR_TYPE_OPTIONS } from '../utils/clinical';
+  import { ACCENT_COLOR_OPTIONS, CUFF_SIZE_OPTIONS, MONITOR_TYPE_OPTIONS } from '../utils/clinical';
   import Icon from './Icon.svelte';
 
   interface Props {
@@ -38,6 +39,7 @@
 
   let draftLargeText = $state(false);
   let draftThemeMode = $state<ThemeMode>('system');
+  let draftAccentColor = $state<AccentColor>('teal');
   let formError = $state('');
 
   $effect(() => {
@@ -57,6 +59,7 @@
     draftCalibratedDate = profile.monitorCalibratedDate;
     draftLargeText = profile.largeTextMode;
     draftThemeMode = profile.themeMode ?? 'system';
+    draftAccentColor = profile.accentColor ?? 'teal';
     formError = '';
   });
 
@@ -116,6 +119,7 @@
         monitorCalibratedDate: draftCalibratedDate,
         largeTextMode: draftLargeText,
         themeMode: draftThemeMode,
+        accentColor: draftAccentColor,
         darkMode: draftThemeMode === 'dark',
       });
       onClose();
@@ -425,15 +429,49 @@
 
       <hr class="border-slate-200 dark:border-slate-800" />
 
-      <!-- Section 3: Display Comfort -->
-      <section class="space-y-3">
+      <!-- Section 3: Customize (Accent Color, Appearance, & Text Size) -->
+      <section class="space-y-4">
         <div>
           <h3 class="text-base font-bold text-[#111C22] dark:text-slate-100">
-            Display Comfort
+            Customize
           </h3>
           <p class="text-sm text-slate-600 dark:text-slate-400 mt-0.5">
-            Adjust font size and screen brightness for easier daily reading.
+            Personalize accent color, theme appearance, and text size.
           </p>
+        </div>
+
+        <div class="p-4 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#0B1217] space-y-2.5">
+          <div class="flex items-center justify-between gap-2">
+            <div>
+              <span class="block text-sm font-semibold text-[#111C22] dark:text-slate-100">Accent Color</span>
+              <span class="block text-xs text-slate-500 dark:text-slate-400">Used for primary buttons, active tabs, and trend lines</span>
+            </div>
+          </div>
+          <div class="grid grid-cols-2 sm:grid-cols-3 gap-2 pt-1">
+            {#each ACCENT_COLOR_OPTIONS as opt (opt.id)}
+              <button
+                type="button"
+                onclick={() => (draftAccentColor = opt.id)}
+                aria-pressed={draftAccentColor === opt.id}
+                class="min-h-[42px] px-3 py-2 rounded-lg border text-left flex items-center justify-between gap-2 transition-colors cursor-pointer {draftAccentColor === opt.id
+                  ? 'bg-slate-50 dark:bg-[#16222D] border-slate-900 dark:border-slate-200'
+                  : 'bg-white dark:bg-[#0B1217] border-slate-200 dark:border-slate-800 hover:border-slate-300 dark:hover:border-slate-700'}"
+              >
+                <span class="inline-flex items-center gap-2 min-w-0">
+                  <span
+                    class="w-4 h-4 rounded-full shrink-0 border border-black/10 dark:border-white/20"
+                    style="background-color: {opt.lightHex};"
+                  ></span>
+                  <span class="text-xs font-semibold text-[#111C22] dark:text-slate-100 truncate">
+                    {opt.label}
+                  </span>
+                </span>
+                {#if draftAccentColor === opt.id}
+                  <Icon name="check" size={14} class="text-[#111C22] dark:text-white shrink-0" />
+                {/if}
+              </button>
+            {/each}
+          </div>
         </div>
 
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">

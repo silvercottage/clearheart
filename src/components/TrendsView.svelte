@@ -20,6 +20,7 @@
     formatChangeTypeLabel,
     formatDisplayDate,
     formatShortDate,
+    getAccentPalette,
     toLocalDateKey,
   } from '../utils/clinical';
   import { sentinelReactive, sentinelScene } from '../utils/sentinel';
@@ -294,7 +295,8 @@
 
     const textColor = dark ? '#94A3B8' : '#475569';
     const gridColor = dark ? '#1E293B' : '#E2E8F0';
-    const sysColor = dark ? '#2DD4BF' : '#0F5C6E';
+    const accentPalette = getAccentPalette(profile.accentColor);
+    const sysColor = dark ? accentPalette.darkTextHex : accentPalette.lightHex;
     const diaColor = dark ? '#94A3B8' : '#475569';
     const pulseColor = dark ? '#F87171' : '#B91C1C';
     const mapColor = dark ? '#38BDF8' : '#0369A1';
@@ -325,7 +327,7 @@
                 borderColor: sysColor,
                 style: {
                   color: '#FFFFFF',
-                  background: dark ? '#0F766E' : '#0F5C6E',
+                  background: dark ? accentPalette.darkHex : accentPalette.lightHex,
                   fontSize: '11px',
                   fontFamily: 'IBM Plex Mono, monospace',
                 },
