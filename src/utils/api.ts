@@ -158,16 +158,18 @@ export async function importBackupApi(data: AppDataState): Promise<AppDataState>
 
 export async function importReadingsApi(
   readings: (Omit<BPReading, 'id'> & { id?: string })[],
-  mode: 'merge' | 'replace'
+  mode: 'merge' | 'replace',
+  medications?: { name: string; dosage: string; scheduleTimes?: string[] }[]
 ): Promise<{
   importedCount: number;
+  importedMedicationsCount: number;
   skippedDuplicates: number;
   rejectedCount: number;
   state: AppDataState;
 }> {
   return requestJson('/api/readings/import', {
     method: 'POST',
-    body: JSON.stringify({ readings, mode }),
+    body: JSON.stringify({ readings, mode, medications }),
   });
 }
 

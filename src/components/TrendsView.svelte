@@ -31,6 +31,7 @@
     medications: Medication[];
     medicationChanges: MedicationChange[];
     doseLogs: MedicationDoseLog[];
+    isDark?: boolean;
     onOpenLogModal: () => void;
     onOpenImportModal: () => void;
   }
@@ -41,6 +42,7 @@
     medications,
     medicationChanges,
     doseLogs,
+    isDark,
     onOpenLogModal,
     onOpenImportModal,
   }: Props = $props();
@@ -275,7 +277,7 @@
     const mode = chartMode;
     const sum = summary;
     const markers = visibleChangeMarkers;
-    const dark = profile.darkMode;
+    const dark = isDark ?? profile.darkMode;
     const targetSys = profile.targetSystolic;
     const targetDia = profile.targetDiastolic;
 

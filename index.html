@@ -32,7 +32,13 @@
   <body class="bg-[#F7F9FA] dark:bg-[#0B1217] text-[#111C22] dark:text-slate-100 antialiased selection:bg-[#0F5C6E]/15 selection:text-[#0F5C6E] dark:selection:bg-teal-400/20 dark:selection:text-teal-300">
     <script>
       try {
-        if (localStorage.getItem('clearheart_dark_mode') === '1') {
+        var themeMode = localStorage.getItem('clearheart_theme_mode');
+        if (!themeMode && localStorage.getItem('clearheart_dark_mode') === '1') {
+          themeMode = 'dark';
+        }
+        themeMode = themeMode || 'system';
+        var prefersDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+        if (themeMode === 'dark' || (themeMode === 'system' && prefersDark)) {
           document.documentElement.classList.add('dark');
         }
       } catch (e) {}

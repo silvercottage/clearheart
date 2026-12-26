@@ -18,13 +18,80 @@ const ALLOWED_SYMPTOMS: SymptomTag[] = [
   'Ankle swelling',
 ];
 
+export interface ExtractedMedication {
+  name: string;
+  dosage: string;
+  scheduleTimes?: string[];
+}
+
 export interface ParsedImportResult {
   kind: 'full-backup' | 'readings-json' | 'readings-csv';
   fileName: string;
   fullBackup?: AppDataState;
   readings: (Omit<BPReading, 'id'> & { id?: string })[];
+  medications?: ExtractedMedication[];
   skippedRows: number;
   warnings: string[];
+}
+
+const MED_BOOLEAN_TOKENS = new Set([
+  'yes',
+  'no',
+  'true',
+  'false',
+  '1',
+  '0',
+  'after',
+  'before',
+  'before dose',
+  'post',
+  'none',
+  '-',
+  'n/a',
+]);
+
+function parseMedicationNameAndDosage(
+  rawName: unknown,
+  rawDosage: unknown
+): ExtractedMedication | null {
+  const nameInput = typeof rawName === 'string' ? rawName.replace(/^'/, '').trim() : '';
+  const dosageInput = typeof rawDosage === 'string' ? rawDosage.replace(/^'/, '').trim() : '';
+  if (!nameInput || MED_BOOLEAN_TOKENS.has(nameInput.toLowerCase())) {
+    return null;
+  }
+
+  if (dosageInput && !MED_BOOLEAN_TOKENS.has(dosageInput.toLowerCase())) {
+    return {
+      name: nameInput.slice(0, 100),
+      dosage: dosageInput.slice(0, 60),
+    };
+  }
+
+  const combinedMatch = nameInput.match(
+    /^(.*?)\s+(\d+(?:\.\d+)?\s*(?:mg|mcg|g|ml|iu|units?))$/i
+  );
+  if (combinedMatch && combinedMatch[1].trim()) {
+    return {
+      name: combinedMatch[1].trim().slice(0, 100),
+      dosage: combinedMatch[2].trim().slice(0, 60),
+    };
+  }
+
+  return {
+    name: nameInput.slice(0, 100),
+    dosage: 'As prescribed',
+  };
+}
+
+function addUniqueMedication(
+  target: Map<string, ExtractedMedication>,
+  med: ExtractedMedication | null
+): void {
+  if (!med) return;
+  const key = `${med.name.toLowerCase()}|${med.dosage.toLowerCase()}`;
+  if (!target.has(key)) {
+    target.set(key, med);
+  }
 }
 
 /**
@@ -173,7 +240,30 @@ export function parseImportFile(fileName: string, content: string): ParsedImport
     }
 
     const readings: (Omit<BPReading, 'id'> & { id?: string })[] = [];
+    const extractedMeds = new Map<string, ExtractedMedication>();
     let skippedRows = 0;
+
+    if (
+      parsed &&
+      typeof parsed === 'object' &&
+      !Array.isArray(parsed) &&
+      Array.isArray((parsed as { medications?: unknown[] }).medications)
+    ) {
+      for (const m of (parsed as { medications: unknown[] }).medications) {
+        if (!m || typeof m !== 'object') continue;
+        const mObj = m as Record<string, unknown>;
+        const extracted = parseMedicationNameAndDosage(
+          mObj.name ?? mObj.medication ?? mObj.medicationName,
+          mObj.dosage ?? mObj.dose
+        );
+        if (extracted && Array.isArray(mObj.scheduleTimes)) {
+          extracted.scheduleTimes = mObj.scheduleTimes.filter(
+            (t): t is string => typeof t === 'string' && /^([01]\d|2[0-3]):[0-5]\d$/.test(t)
+          );
+        }
+        addUniqueMedication(extractedMeds, extracted);
+      }
+    }
 
     for (const item of rawArray) {
       if (!item || typeof item !== 'object') {
@@ -181,6 +271,13 @@ export function parseImportFile(fileName: string, content: string): ParsedImport
         continue;
       }
       const obj = item as Record<string, unknown>;
+      addUniqueMedication(
+        extractedMeds,
+        parseMedicationNameAndDosage(
+          obj.medicationName ?? obj.medName ?? obj.medication,
+          obj.dosage ?? obj.dose
+        )
+      );
       const sys = Math.round(Number(obj.systolic ?? obj.sys ?? obj.SYS));
       const dia = Math.round(Number(obj.diastolic ?? obj.dia ?? obj.DIA));
       const pulse = Math.round(Number(obj.pulse ?? obj.heartRate ?? obj.bpm ?? 70));
@@ -234,6 +331,7 @@ export function parseImportFile(fileName: string, content: string): ParsedImport
       kind: 'readings-json',
       fileName,
       readings,
+      medications: Array.from(extractedMeds.values()),
       skippedRows,
       warnings: skippedRows > 0 ? [`${skippedRows} rows skipped due to missing or out-of-range values.`] : [],
     };
@@ -258,7 +356,9 @@ export function parseImportFile(fileName: string, content: string): ParsedImport
   const armCol = findCol(['arm', 'side']);
   const postureCol = findCol(['posture', 'position']);
   const periodCol = findCol(['period', 'timeofday']);
-  const medCol = findCol(['aftermedication', 'aftermed', 'medication', 'medtiming']);
+  const medCol = findCol(['aftermedication', 'aftermed', 'medtiming']);
+  const medNameCol = findCol(['medicationname', 'medname', 'drug', 'medicine', 'rx', 'medication']);
+  const dosageCol = findCol(['dosage', 'dose', 'strength']);
   const symCol = findCol(['symptoms', 'symptom']);
   const notesCol = findCol(['notes', 'note', 'comment', 'comments']);
 
@@ -269,6 +369,7 @@ export function parseImportFile(fileName: string, content: string): ParsedImport
   }
 
   const readings: (Omit<BPReading, 'id'> & { id?: string })[] = [];
+  const extractedMeds = new Map<string, ExtractedMedication>();
   let skippedRows = 0;
 
   for (let i = 1; i < matrix.length; i++) {
@@ -334,6 +435,13 @@ export function parseImportFile(fileName: string, content: string): ParsedImport
 
     const rawNotes = notesCol >= 0 ? (row[notesCol] ?? '').replace(/^'/, '').trim() : '';
 
+    if (medNameCol >= 0) {
+      addUniqueMedication(
+        extractedMeds,
+        parseMedicationNameAndDosage(row[medNameCol], dosageCol >= 0 ? row[dosageCol] : '')
+      );
+    }
+
     readings.push({
       timestamp: ts,
       systolic: Math.round(sys),
@@ -352,6 +460,7 @@ export function parseImportFile(fileName: string, content: string): ParsedImport
     kind: 'readings-csv',
     fileName,
     readings,
+    medications: Array.from(extractedMeds.values()),
     skippedRows,
     warnings:
       skippedRows > 0
@@ -362,9 +471,9 @@ export function parseImportFile(fileName: string, content: string): ParsedImport
 
 export function downloadCsvTemplate(): void {
   const sample = [
-    'Date,Time,Systolic (mmHg),Diastolic (mmHg),Heart Rate (BPM),Arm,Posture,After Medication,Symptoms,Notes',
-    '2026-12-20,08:15 AM,124,78,70,left,seated,Yes,None,Rested 5 minutes before reading',
-    '2026-12-20,07:45 PM,120,76,68,left,seated,Before Dose,None,Quiet evening after walk',
+    'Date,Time,Systolic (mmHg),Diastolic (mmHg),Heart Rate (BPM),Arm,Posture,After Medication,Medication,Dosage,Symptoms,Notes',
+    '2026-12-20,08:15 AM,124,78,70,left,seated,Yes,Lisinopril,20 mg,None,Rested 5 minutes before reading',
+    '2026-12-20,07:45 PM,120,76,68,left,seated,Before Dose,Amlodipine,5 mg,None,Quiet evening after walk',
   ].join('\n');
 
   const blob = new Blob([sample], { type: 'text/csv;charset=utf-8;' });
