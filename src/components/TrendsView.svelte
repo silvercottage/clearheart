@@ -860,7 +860,7 @@
       <div>
         <h2 class="text-lg font-bold text-[#111C22] dark:text-slate-100">
           {#if chartMode === 'timeline'}
-            Systolic &amp; Diastolic Trend (ApexCharts)
+            Systolic &amp; Diastolic Trend
           {:else if chartMode === 'am_pm'}
             Morning vs. Evening Blood Pressure Comparison
           {:else if chartMode === 'vascular'}
