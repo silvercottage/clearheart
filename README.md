@@ -74,7 +74,7 @@ Open **http://localhost:3000**. On first launch, ClearHeart creates `data/clearh
 
 ## Running with Docker
 
-ClearHeart includes a multi-stage Alpine [Dockerfile](Dockerfile) (`oven/bun:1-alpine`, non-root `bun` user) and [docker-compose.yml](docker-compose.yml) mapping the `clearheart_data` volume to `./data`. See [README-docker.md](README-docker.md) for full details and CI/CD setup.
+ClearHeart includes a multi-stage Alpine [Dockerfile](Dockerfile), a prebuilt Docker Hub Compose file at [docker/compose.yml](docker/compose.yml), and a local-build Compose file at [docker-compose-build.yml](docker-compose-build.yml) mapping the `clearheart_data` volume to `./data`. See [README-docker.md](README-docker.md) for full details and CI/CD setup.
 
 ### Docker Hub (Prebuilt Image)
 
@@ -94,23 +94,23 @@ docker run -d \
   silvercottage/clearheart:latest
 ```
 
-### Docker Compose
+### Docker Compose (Build from Source)
 
 Create `./data` before starting so the bind-mounted `clearheart_data` volume has a host directory to attach to:
 
 ```bash
 mkdir -p data
-docker compose up -d --build
+docker compose -f docker-compose-build.yml up -d --build
 ```
 
-Open **http://localhost:3000** (override the host port with `PORT=8080 docker compose up -d`).
+Open **http://localhost:3000** (override the host port with `PORT=8080 docker compose -f docker-compose-build.yml up -d`).
 
 ```bash
 # View logs
-docker compose logs -f clearheart
+docker compose -f docker-compose-build.yml logs -f clearheart
 
 # Stop the container (SQLite data stays in ./data/clearheart.sqlite)
-docker compose down
+docker compose -f docker-compose-build.yml down
 ```
 
 ### Plain Docker
@@ -156,7 +156,9 @@ docker run -d \
 .
 ├── .github/workflows/ci-docker.yml  # Lint, build, and multi-arch Docker publish
 ├── Dockerfile                       # Multi-stage oven/bun:1-alpine image (non-root)
-├── docker-compose.yml               # Compose config with clearheart_data -> ./data bind mount
+├── docker/
+│   └── compose.yml                  # Compose config pulling silvercottage/clearheart:latest
+├── docker-compose-build.yml         # Local-build Compose config with clearheart_data -> ./data bind mount
 ├── CHANGELOG.md                     # Release history
 ├── README-docker.md                 # Docker & CI/CD guide
 ├── server.ts                        # Express REST API + Vite/static serving

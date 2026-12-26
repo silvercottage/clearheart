@@ -1,6 +1,6 @@
 # Running ClearHeart with Docker
 
-ClearHeart uses a multi-stage Alpine Linux [Dockerfile](Dockerfile) (`oven/bun:1-alpine`, non-root `bun` user) and [docker-compose.yml](docker-compose.yml) with SQLite persisted to `./data/clearheart.sqlite`.
+ClearHeart uses a multi-stage Alpine Linux [Dockerfile](Dockerfile) (`oven/bun:1-alpine`, non-root `bun` user), a prebuilt Docker Hub Compose file at [docker/compose.yml](docker/compose.yml), and a local-build Compose file at [docker-compose-build.yml](docker-compose-build.yml) with SQLite persisted to `./data/clearheart.sqlite`.
 
 ---
 
@@ -28,29 +28,40 @@ Open **http://localhost:3000** in your browser.
 
 ## Using Docker Compose
 
-[docker-compose.yml](docker-compose.yml) defines a named volume `clearheart_data` configured as a local bind mount (`driver: local`, `type: none`, `o: bind`, `device: ./data`).
+### Prebuilt Image (`docker/compose.yml`)
 
-Because `device: ./data` must exist on the host before Docker mounts it, create `./data` first:
+[docker/compose.yml](docker/compose.yml) pulls `silvercottage/clearheart:latest` from Docker Hub and defines a named volume `clearheart_data` configured as a local bind mount (`driver: local`, `type: none`, `o: bind`, `device: ./data`).
+
+Because `device: ./data` must exist on the host before Docker mounts it, create `data` inside `docker/` (or alongside `compose.yml` if copied standalone) first:
+
+```bash
+mkdir -p docker/data
+docker compose -f docker/compose.yml up -d
+```
+
+### Build from Source (`docker-compose-build.yml`)
+
+[docker-compose-build.yml](docker-compose-build.yml) builds the image locally from [Dockerfile](Dockerfile) and binds `./data` at the repository root:
 
 ```bash
 mkdir -p data
-docker compose up -d --build
+docker compose -f docker-compose-build.yml up -d --build
 ```
 
-Useful Compose commands:
+Useful Compose commands (substitute `-f docker/compose.yml` or `-f docker-compose-build.yml`):
 
 ```bash
 # View container logs
-docker compose logs -f clearheart
+docker compose -f docker/compose.yml logs -f clearheart
 
 # Stop the container (SQLite data stays in ./data/clearheart.sqlite)
-docker compose down
+docker compose -f docker/compose.yml down
 ```
 
 To expose a different host port:
 
 ```bash
-PORT=8080 docker compose up -d
+PORT=8080 docker compose -f docker/compose.yml up -d
 ```
 
 > **Permissions note:** The container runs as the `bun` user (UID `1000`). If your host user has a different UID and SQLite reports a read-only database error on startup, run `chown 1000:1000 data`.
