@@ -331,7 +331,6 @@
               <option value="unspecified">Prefer not to say</option>
               <option value="female">Female</option>
               <option value="male">Male</option>
-              <option value="non_binary">Non-binary</option>
             </select>
           </div>
           <div>

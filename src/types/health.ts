@@ -80,7 +80,7 @@ export type CuffSize = 'standard' | 'large' | 'small' | 'wrist' | 'na';
 
 export type ThemeMode = 'system' | 'light' | 'dark';
 
-export type PatientGender = 'unspecified' | 'female' | 'male' | 'non_binary';
+export type PatientGender = 'unspecified' | 'female' | 'male';
 
 export interface PatientProfile {
   name: string;

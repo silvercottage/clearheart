@@ -233,7 +233,7 @@ export function getFullState(): AppDataState {
     ? {
         name: String(pRow.name ?? 'Patient'),
         gender: (
-          pRow.gender === 'female' || pRow.gender === 'male' || pRow.gender === 'non_binary'
+          pRow.gender === 'female' || pRow.gender === 'male'
             ? pRow.gender
             : 'unspecified'
         ),

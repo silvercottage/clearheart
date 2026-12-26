@@ -182,7 +182,6 @@ function validateProfilePayload(body: Record<string, unknown>, current: PatientP
   const gender =
     body.gender === 'female' ||
     body.gender === 'male' ||
-    body.gender === 'non_binary' ||
     body.gender === 'unspecified'
       ? body.gender
       : current.gender ?? 'unspecified';

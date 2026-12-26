@@ -496,8 +496,6 @@ export function formatGenderLabel(gender?: PatientGender): string {
       return 'Female';
     case 'male':
       return 'Male';
-    case 'non_binary':
-      return 'Non-binary';
     default:
       return '';
   }
