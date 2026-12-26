@@ -60,6 +60,7 @@ docker build -t silvercottage/clearheart:latest .
 ```
 
 The [Dockerfile](Dockerfile) runs two stages on `oven/bun:1-alpine`:
+
 1. **Builder**: runs `bun install --frozen-lockfile` and `bun run build` to compile the Vite/Svelte bundle into `dist/`.
 2. **Runner**: runs `bun install --frozen-lockfile --production`, copies `dist/`, `server.ts`, `server/`, `src/types/`, and server-shared `src/utils/` files, creates `/app/data` owned by `bun:bun`, and starts the server as `USER bun`.
 
@@ -67,10 +68,10 @@ The [Dockerfile](Dockerfile) runs two stages on `oven/bun:1-alpine`:
 
 ## Configuration & Persistence
 
-| Setting | Default | Description |
-| --- | --- | --- |
-| `PORT` | `3000` | HTTP port inside the container |
-| `NODE_ENV` | `production` | Serves the compiled `dist/` bundle and SQLite API |
+| Setting                  | Default                | Description                                                                                       |
+| ------------------------ | ---------------------- | ------------------------------------------------------------------------------------------------- |
+| `PORT`                   | `3000`                 | HTTP port inside the container                                                                    |
+| `NODE_ENV`               | `production`           | Serves the compiled `dist/` bundle and SQLite API                                                 |
 | Volume `clearheart_data` | `./data` → `/app/data` | Named volume bind-mounted to `./data/` so `data/clearheart.sqlite` and WAL files stay on the host |
 
 ### Health Check
@@ -81,19 +82,3 @@ The [Dockerfile](Dockerfile) runs two stages on `oven/bun:1-alpine`:
 
 - **From the UI**: Open **Doctor Report → Backup JSON** to export a full JSON archive, or **Import CSV / JSON** to restore one.
 - **From disk**: Stop the container (`docker compose down`) and copy `./data/clearheart.sqlite`.
-
----
-
-## GitHub Actions CI/CD
-
-[.github/workflows/ci-docker.yml](.github/workflows/ci-docker.yml):
-- Runs `bun run lint` and `bun run build` on pushes and pull requests targeting `main` and `develop`, as well as `v*.*.*-release` tags (other tags are ignored).
-- Builds the Alpine image on every run, and pushes multi-arch (`linux/amd64`, `linux/arm64`) images to `silvercottage/clearheart` on `v*.*.*-release` tags (for example `v0.1.0-release`).
-
-### Required Repository Secret
-
-Add this secret under **GitHub → Settings → Secrets and variables → Actions**:
-
-| Secret | Value |
-| --- | --- |
-| `DOCKER_API_KEY` | Docker Hub access token for user `sgkens` |
