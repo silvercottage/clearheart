@@ -20,13 +20,13 @@
   ];
 </script>
 
-<!-- Strict 3-Zone Top Bar Contract with bespoke logo, crisp nav icons, and Sentinel scroll reactivity -->
+<!-- Top navigation bar -->
 <header
   class="no-print sticky top-0 z-30 bg-white/95 dark:bg-[#0F171E]/95 backdrop-blur-sm border-b transition-all duration-300 {scrolled
     ? 'border-slate-300/90 dark:border-slate-700/90 shadow-sm shadow-slate-900/5 dark:shadow-black/30'
     : 'border-slate-200 dark:border-slate-800'}"
 >
-  <div class="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-8">
+  <div class="w-full px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-8">
     <!-- Zone 1: Unique ClearHeart emblem + single-line brand wordmark -->
     <button
       type="button"

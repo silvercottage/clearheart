@@ -179,8 +179,26 @@ function validateProfilePayload(body: Record<string, unknown>, current: PatientP
       ? body.themeMode
       : current.themeMode ?? 'system';
 
+  const gender =
+    body.gender === 'female' ||
+    body.gender === 'male' ||
+    body.gender === 'unspecified'
+      ? body.gender
+      : current.gender ?? 'unspecified';
+
+  const accentColor =
+    body.accentColor === 'teal' ||
+    body.accentColor === 'blue' ||
+    body.accentColor === 'indigo' ||
+    body.accentColor === 'emerald' ||
+    body.accentColor === 'rose' ||
+    body.accentColor === 'amber'
+      ? body.accentColor
+      : current.accentColor ?? 'teal';
+
   return {
     name,
+    gender,
     dateOfBirth,
     doctorName: cleanString(body.doctorName, 120),
     clinicName: cleanString(body.clinicName, 140),
@@ -198,6 +216,7 @@ function validateProfilePayload(body: Record<string, unknown>, current: PatientP
             ? body.darkMode
             : current.darkMode,
     themeMode,
+    accentColor,
     monitorType,
     monitorModel: cleanString(body.monitorModel, 120),
     cuffSize,

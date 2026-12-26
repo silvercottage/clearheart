@@ -1,4 +1,5 @@
 import {
+  AccentColor,
   BPCategoryInfo,
   BPCategoryKey,
   BPReading,
@@ -7,6 +8,7 @@ import {
   MedicationChange,
   MedicationDoseLog,
   MonitorType,
+  PatientGender,
   ReadingPeriod,
   TimeRangeKey,
 } from '../types/health';
@@ -488,6 +490,81 @@ export const CUFF_SIZE_OPTIONS: { id: CuffSize; label: string }[] = [
   { id: 'wrist', label: 'Wrist Cuff' },
   { id: 'na', label: 'Not Applicable' },
 ];
+
+export interface AccentPaletteOption {
+  id: AccentColor;
+  label: string;
+  lightHex: string;
+  hoverHex: string;
+  darkHex: string;
+  darkTextHex: string;
+}
+
+export const ACCENT_COLOR_OPTIONS: AccentPaletteOption[] = [
+  {
+    id: 'teal',
+    label: 'Teal',
+    lightHex: '#0F5C6E',
+    hoverHex: '#0B4654',
+    darkHex: '#0D9488',
+    darkTextHex: '#2DD4BF',
+  },
+  {
+    id: 'blue',
+    label: 'Ocean Blue',
+    lightHex: '#1D4ED8',
+    hoverHex: '#1E40AF',
+    darkHex: '#2563EB',
+    darkTextHex: '#60A5FA',
+  },
+  {
+    id: 'indigo',
+    label: 'Indigo',
+    lightHex: '#4338CA',
+    hoverHex: '#3730A3',
+    darkHex: '#4F46E5',
+    darkTextHex: '#818CF8',
+  },
+  {
+    id: 'emerald',
+    label: 'Emerald',
+    lightHex: '#047857',
+    hoverHex: '#065F46',
+    darkHex: '#059669',
+    darkTextHex: '#34D399',
+  },
+  {
+    id: 'rose',
+    label: 'Rose',
+    lightHex: '#BE123C',
+    hoverHex: '#9F1239',
+    darkHex: '#E11D48',
+    darkTextHex: '#FB7185',
+  },
+  {
+    id: 'amber',
+    label: 'Amber',
+    lightHex: '#B45309',
+    hoverHex: '#92400E',
+    darkHex: '#D97706',
+    darkTextHex: '#FBBF24',
+  },
+];
+
+export function getAccentPalette(color?: AccentColor): AccentPaletteOption {
+  return ACCENT_COLOR_OPTIONS.find((opt) => opt.id === color) ?? ACCENT_COLOR_OPTIONS[0];
+}
+
+export function formatGenderLabel(gender?: PatientGender): string {
+  switch (gender) {
+    case 'female':
+      return 'Female';
+    case 'male':
+      return 'Male';
+    default:
+      return '';
+  }
+}
 
 export function formatMonitorTypeLabel(type: MonitorType): string {
   return MONITOR_TYPE_OPTIONS.find((o) => o.id === type)?.label ?? 'Upper Arm Cuff (Automatic)';

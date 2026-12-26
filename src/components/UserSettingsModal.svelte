@@ -1,14 +1,17 @@
 <script lang="ts">
   import type {
+    AccentColor,
     ArmUsed,
     CuffSize,
     MonitorType,
+    PatientGender,
     PatientProfile,
     PostureUsed,
     ThemeMode,
   } from '../types/health';
-  import { CUFF_SIZE_OPTIONS, MONITOR_TYPE_OPTIONS } from '../utils/clinical';
+  import { ACCENT_COLOR_OPTIONS, CUFF_SIZE_OPTIONS, MONITOR_TYPE_OPTIONS } from '../utils/clinical';
   import Icon from './Icon.svelte';
+  import TermTip from './TermTip.svelte';
 
   interface Props {
     profile: PatientProfile;
@@ -20,6 +23,7 @@
   let { profile, isSaving, onClose, onSave }: Props = $props();
 
   let draftName = $state('');
+  let draftGender = $state<PatientGender>('unspecified');
   let draftDob = $state('');
   let draftDoctor = $state('');
   let draftClinic = $state('');
@@ -36,10 +40,12 @@
 
   let draftLargeText = $state(false);
   let draftThemeMode = $state<ThemeMode>('system');
+  let draftAccentColor = $state<AccentColor>('teal');
   let formError = $state('');
 
   $effect(() => {
     draftName = profile.name;
+    draftGender = profile.gender ?? 'unspecified';
     draftDob = profile.dateOfBirth;
     draftDoctor = profile.doctorName;
     draftClinic = profile.clinicName;
@@ -54,6 +60,7 @@
     draftCalibratedDate = profile.monitorCalibratedDate;
     draftLargeText = profile.largeTextMode;
     draftThemeMode = profile.themeMode ?? 'system';
+    draftAccentColor = profile.accentColor ?? 'teal';
     formError = '';
   });
 
@@ -97,7 +104,8 @@
     try {
       await onSave({
         ...profile,
-        name: draftName.trim() || 'Mom',
+        name: draftName.trim() || 'Patient',
+        gender: draftGender,
         dateOfBirth: draftDob,
         doctorName: draftDoctor.trim(),
         clinicName: draftClinic.trim(),
@@ -112,6 +120,7 @@
         monitorCalibratedDate: draftCalibratedDate,
         largeTextMode: draftLargeText,
         themeMode: draftThemeMode,
+        accentColor: draftAccentColor,
         darkMode: draftThemeMode === 'dark',
       });
       onClose();
@@ -146,7 +155,7 @@
           User &amp; Monitor Settings
         </h2>
         <p class="text-sm text-slate-600 dark:text-slate-400 mt-0.5">
-          Set her blood pressure monitor, default measurement posture, doctor details, and reading comfort.
+          Set the blood pressure monitor, default measurement posture, doctor details, and reading comfort.
         </p>
       </div>
       <button
@@ -168,7 +177,7 @@
             Blood Pressure Monitor
           </h3>
           <p class="text-sm text-slate-600 dark:text-slate-400 mt-0.5">
-            Choose the monitor she uses at home. This appears on doctor reports and pre-fills her default arm and posture.
+            Choose the monitor used at home. This appears on doctor reports and pre-fills the default arm and posture.
           </p>
         </div>
 
@@ -297,11 +306,11 @@
             Patient &amp; Physician Profile
           </h3>
           <p class="text-sm text-slate-600 dark:text-slate-400 mt-0.5">
-            Used for personalized target goals and the header of her doctor reports.
+            Used for personalized target goals and the header of doctor reports.
           </p>
         </div>
 
-        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
           <div>
             <label for="set-name" class="block text-sm font-semibold text-[#111C22] dark:text-slate-100 mb-1.5">
               Patient Name
@@ -314,6 +323,20 @@
               bind:value={draftName}
               class="w-full min-h-[44px] px-3.5 bg-white dark:bg-[#0B1217] border border-slate-300 dark:border-slate-700 rounded-lg text-[15px] text-[#111C22] dark:text-slate-100 focus:outline-none focus:border-[#0F5C6E] dark:focus:border-teal-400"
             />
+          </div>
+          <div>
+            <label for="set-gender" class="block text-sm font-semibold text-[#111C22] dark:text-slate-100 mb-1.5">
+              Gender
+            </label>
+            <select
+              id="set-gender"
+              bind:value={draftGender}
+              class="w-full min-h-[44px] px-3.5 bg-white dark:bg-[#0B1217] border border-slate-300 dark:border-slate-700 rounded-lg text-[15px] text-[#111C22] dark:text-slate-100 focus:outline-none focus:border-[#0F5C6E] dark:focus:border-teal-400"
+            >
+              <option value="unspecified">Prefer not to say</option>
+              <option value="female">Female</option>
+              <option value="male">Male</option>
+            </select>
           </div>
           <div>
             <label for="set-dob" class="block text-sm font-semibold text-[#111C22] dark:text-slate-100 mb-1.5">
@@ -374,7 +397,7 @@
         <div class="grid grid-cols-2 gap-4">
           <div>
             <label for="set-tsys" class="block text-sm font-semibold text-[#111C22] dark:text-slate-100 mb-1.5">
-              Target Systolic (&lt; mmHg)
+              Target Systolic (&lt; <TermTip term="mmHg" />)
             </label>
             <input
               id="set-tsys"
@@ -389,7 +412,7 @@
           </div>
           <div>
             <label for="set-tdia" class="block text-sm font-semibold text-[#111C22] dark:text-slate-100 mb-1.5">
-              Target Diastolic (&lt; mmHg)
+              Target Diastolic (&lt; <TermTip term="mmHg" />)
             </label>
             <input
               id="set-tdia"
@@ -407,15 +430,49 @@
 
       <hr class="border-slate-200 dark:border-slate-800" />
 
-      <!-- Section 3: Display Comfort -->
-      <section class="space-y-3">
+      <!-- Section 3: Customize (Accent Color, Appearance, & Text Size) -->
+      <section class="space-y-4">
         <div>
           <h3 class="text-base font-bold text-[#111C22] dark:text-slate-100">
-            Display Comfort
+            Customize
           </h3>
           <p class="text-sm text-slate-600 dark:text-slate-400 mt-0.5">
-            Adjust font size and screen brightness for easier daily reading.
+            Personalize accent color, theme appearance, and text size.
           </p>
+        </div>
+
+        <div class="p-4 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#0B1217] space-y-2.5">
+          <div class="flex items-center justify-between gap-2">
+            <div>
+              <span class="block text-sm font-semibold text-[#111C22] dark:text-slate-100">Accent Color</span>
+              <span class="block text-xs text-slate-500 dark:text-slate-400">Used for primary buttons, active tabs, and trend lines</span>
+            </div>
+          </div>
+          <div class="grid grid-cols-2 sm:grid-cols-3 gap-2 pt-1">
+            {#each ACCENT_COLOR_OPTIONS as opt (opt.id)}
+              <button
+                type="button"
+                onclick={() => (draftAccentColor = opt.id)}
+                aria-pressed={draftAccentColor === opt.id}
+                class="min-h-[42px] px-3 py-2 rounded-lg border text-left flex items-center justify-between gap-2 transition-colors cursor-pointer {draftAccentColor === opt.id
+                  ? 'bg-slate-50 dark:bg-[#16222D] border-slate-900 dark:border-slate-200'
+                  : 'bg-white dark:bg-[#0B1217] border-slate-200 dark:border-slate-800 hover:border-slate-300 dark:hover:border-slate-700'}"
+              >
+                <span class="inline-flex items-center gap-2 min-w-0">
+                  <span
+                    class="w-4 h-4 rounded-full shrink-0 border border-black/10 dark:border-white/20"
+                    style="background-color: {opt.lightHex};"
+                  ></span>
+                  <span class="text-xs font-semibold text-[#111C22] dark:text-slate-100 truncate">
+                    {opt.label}
+                  </span>
+                </span>
+                {#if draftAccentColor === opt.id}
+                  <Icon name="check" size={14} class="text-[#111C22] dark:text-white shrink-0" />
+                {/if}
+              </button>
+            {/each}
+          </div>
         </div>
 
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">

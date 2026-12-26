@@ -16,6 +16,7 @@
     formatMonitorTypeLabel,
   } from '../utils/clinical';
   import Icon from './Icon.svelte';
+  import TermTip from './TermTip.svelte';
 
   interface Props {
     profile: PatientProfile;
@@ -35,8 +36,8 @@
 
   const nowIso = new Date().toISOString();
 
-  let systolic = $state(124);
-  let diastolic = $state(78);
+  let systolic = $state(118);
+  let diastolic = $state(76);
   let pulse = $state(70);
   let dateTimeLocal = $state(toLocalInputValue(nowIso));
   let period = $state<ReadingPeriod>(detectPeriodFromHour(new Date().getHours()));
@@ -61,8 +62,8 @@
       notes = editingReading.notes;
     } else {
       const now = new Date();
-      systolic = 124;
-      diastolic = 78;
+      systolic = 118;
+      diastolic = 76;
       pulse = 70;
       dateTimeLocal = toLocalInputValue(now.toISOString());
       period = detectPeriodFromHour(now.getHours());
@@ -233,7 +234,7 @@
             <label for="input-systolic" class="block text-sm font-semibold text-[#111C22] dark:text-slate-100">
               Systolic (Top)
             </label>
-            <p class="text-xs text-slate-500 dark:text-slate-400">Upper number · mmHg</p>
+            <p class="text-xs text-slate-500 dark:text-slate-400">Upper number · <TermTip term="mmHg" /></p>
           </div>
           <input
             id="input-systolic"
@@ -285,7 +286,7 @@
             <label for="input-diastolic" class="block text-sm font-semibold text-[#111C22] dark:text-slate-100">
               Diastolic (Bottom)
             </label>
-            <p class="text-xs text-slate-500 dark:text-slate-400">Lower number · mmHg</p>
+            <p class="text-xs text-slate-500 dark:text-slate-400">Lower number · <TermTip term="mmHg" /></p>
           </div>
           <input
             id="input-diastolic"
@@ -337,7 +338,7 @@
             <label for="input-pulse" class="block text-sm font-semibold text-[#111C22] dark:text-slate-100">
               Heart Rate (Pulse)
             </label>
-            <p class="text-xs text-slate-500 dark:text-slate-400">Beats per minute · BPM</p>
+            <p class="text-xs text-slate-500 dark:text-slate-400">Beats per minute · <TermTip term="BPM" /></p>
           </div>
           <input
             id="input-pulse"
@@ -398,9 +399,9 @@
             </span>
           </div>
           <div class="text-xs font-mono tabular-nums text-slate-600 dark:text-slate-300">
-            Pulse Pressure: <strong class="text-[#111C22] dark:text-white">{livePP} mmHg</strong>
+            Pulse Pressure: <strong class="text-[#111C22] dark:text-white">{livePP} <TermTip term="mmHg" /></strong>
             <span class="mx-1.5" aria-hidden="true">·</span>
-            MAP: <strong class="text-[#111C22] dark:text-white">{liveMAP} mmHg</strong>
+            <TermTip term="MAP" />: <strong class="text-[#111C22] dark:text-white">{liveMAP} <TermTip term="mmHg" /></strong>
           </div>
         </div>
         <p class="text-sm text-slate-700 dark:text-slate-300 mt-1.5 leading-relaxed">
@@ -497,10 +498,10 @@
         </div>
       </div>
 
-      <!-- Symptoms Selection with unmistakable circular check states -->
+      <!-- Symptoms selection -->
       <div>
         <span class="block text-sm font-semibold text-[#111C22] dark:text-slate-100 mb-2">
-          How is she feeling right now?
+          How are you feeling right now?
         </span>
         <div class="flex flex-wrap gap-2">
           {#each allSymptoms as tag}
@@ -530,7 +531,7 @@
       <!-- Notes -->
       <div>
         <label for="input-notes" class="block text-sm font-semibold text-[#111C22] dark:text-slate-100 mb-2">
-          Notes for her doctor (optional)
+          Notes for the doctor (optional)
         </label>
         <textarea
           id="input-notes"

@@ -175,6 +175,7 @@ export function createInitialSeedData(): AppDataState {
   return {
     profile: {
       name: 'Margaret Lin',
+      gender: 'female',
       dateOfBirth: '1951-05-14',
       doctorName: 'Dr. Elena Vance, MD',
       clinicName: 'Oakridge Cardiology Clinic',
@@ -184,6 +185,7 @@ export function createInitialSeedData(): AppDataState {
       largeTextMode: false,
       darkMode: false,
       themeMode: 'system',
+      accentColor: 'teal',
       monitorType: 'upper_arm_auto',
       monitorModel: 'Omron Platinum Upper Arm',
       cuffSize: 'standard',
@@ -202,7 +204,8 @@ export function createInitialSeedData(): AppDataState {
 export function createEmptyAppState(): AppDataState {
   return {
     profile: {
-      name: 'Mom',
+      name: 'Patient',
+      gender: 'unspecified',
       dateOfBirth: '',
       doctorName: '',
       clinicName: '',
@@ -212,6 +215,7 @@ export function createEmptyAppState(): AppDataState {
       largeTextMode: false,
       darkMode: false,
       themeMode: 'system',
+      accentColor: 'teal',
       monitorType: 'upper_arm_auto',
       monitorModel: '',
       cuffSize: 'standard',

@@ -80,8 +80,13 @@ export type CuffSize = 'standard' | 'large' | 'small' | 'wrist' | 'na';
 
 export type ThemeMode = 'system' | 'light' | 'dark';
 
+export type AccentColor = 'teal' | 'blue' | 'indigo' | 'emerald' | 'rose' | 'amber';
+
+export type PatientGender = 'unspecified' | 'female' | 'male';
+
 export interface PatientProfile {
   name: string;
+  gender: PatientGender;
   dateOfBirth: string; // YYYY-MM-DD
   doctorName: string;
   clinicName: string;
@@ -91,6 +96,7 @@ export interface PatientProfile {
   largeTextMode: boolean;
   darkMode: boolean;
   themeMode: ThemeMode;
+  accentColor: AccentColor;
   monitorType: MonitorType;
   monitorModel: string;
   cuffSize: CuffSize;

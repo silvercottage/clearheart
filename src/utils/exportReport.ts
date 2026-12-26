@@ -17,6 +17,7 @@ import {
   formatChangeTypeLabel,
   formatCuffSizeLabel,
   formatDisplayDate,
+  formatGenderLabel,
   formatMonitorTypeLabel,
   formatTime12h,
 } from './clinical';
@@ -149,7 +150,8 @@ export function downloadDoctorPdf(params: {
   doc.setFont('helvetica', 'normal');
   doc.setFontSize(9.5);
   doc.setTextColor(51, 65, 85);
-  doc.text(`Patient: ${profile.name}`, margin, y);
+  const genderText = formatGenderLabel(profile.gender);
+  doc.text(`Patient: ${profile.name}${genderText ? ` (${genderText})` : ''}`, margin, y);
   doc.text(
     `DOB: ${profile.dateOfBirth ? formatDisplayDate(profile.dateOfBirth) : 'Not specified'}`,
     margin + 250,

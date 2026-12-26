@@ -20,10 +20,12 @@
     formatChangeTypeLabel,
     formatDisplayDate,
     formatShortDate,
+    getAccentPalette,
     toLocalDateKey,
   } from '../utils/clinical';
   import { sentinelReactive, sentinelScene } from '../utils/sentinel';
   import Icon from './Icon.svelte';
+  import TermTip from './TermTip.svelte';
 
   interface Props {
     profile: PatientProfile;
@@ -294,7 +296,8 @@
 
     const textColor = dark ? '#94A3B8' : '#475569';
     const gridColor = dark ? '#1E293B' : '#E2E8F0';
-    const sysColor = dark ? '#2DD4BF' : '#0F5C6E';
+    const accentPalette = getAccentPalette(profile.accentColor);
+    const sysColor = dark ? accentPalette.darkTextHex : accentPalette.lightHex;
     const diaColor = dark ? '#94A3B8' : '#475569';
     const pulseColor = dark ? '#F87171' : '#B91C1C';
     const mapColor = dark ? '#38BDF8' : '#0369A1';
@@ -325,7 +328,7 @@
                 borderColor: sysColor,
                 style: {
                   color: '#FFFFFF',
-                  background: dark ? '#0F766E' : '#0F5C6E',
+                  background: dark ? accentPalette.darkHex : accentPalette.lightHex,
                   fontSize: '11px',
                   fontFamily: 'IBM Plex Mono, monospace',
                 },
@@ -775,11 +778,11 @@
       class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6"
     >
       <div data-sentinel-item>
-        <p class="text-sm text-slate-500 dark:text-slate-400">Scoped Average BP</p>
+        <p class="text-sm text-slate-500 dark:text-slate-400">Scoped Average <TermTip term="BP" /></p>
         {#if summary.count > 0 && avgCategory}
           <p class="text-2xl font-bold font-mono tabular-nums text-[#111C22] dark:text-white mt-1">
             {summary.avgSystolic}/{summary.avgDiastolic}
-            <span class="text-xs font-normal text-slate-500 dark:text-slate-400">mmHg</span>
+            <span class="text-xs font-normal text-slate-500 dark:text-slate-400"><TermTip term="mmHg" /></span>
           </p>
           <p class="text-sm mt-1">
             <span class="font-semibold {avgCategory.textColor}">{avgCategory.shortLabel}</span>
@@ -819,15 +822,15 @@
       </div>
 
       <div data-sentinel-item>
-        <p class="text-sm text-slate-500 dark:text-slate-400">Pulse Pressure &amp; MAP</p>
+        <p class="text-sm text-slate-500 dark:text-slate-400">Pulse Pressure &amp; <TermTip term="MAP" /></p>
         {#if summary.count > 0}
           <p class="text-2xl font-bold font-mono tabular-nums text-[#111C22] dark:text-white mt-1">
-            {summary.avgPulsePressure} <span class="text-xs font-normal text-slate-500 dark:text-slate-400">PP</span>
+            {summary.avgPulsePressure} <span class="text-xs font-normal text-slate-500 dark:text-slate-400"><TermTip term="PP" /></span>
             <span class="text-slate-300 dark:text-slate-700 mx-1">/</span>
-            {summary.avgMAP} <span class="text-xs font-normal text-slate-500 dark:text-slate-400">MAP</span>
+            {summary.avgMAP} <span class="text-xs font-normal text-slate-500 dark:text-slate-400"><TermTip term="MAP" /></span>
           </p>
           <p class="text-sm font-mono tabular-nums text-slate-600 dark:text-slate-400 mt-1">
-            Avg Pulse {summary.avgPulse} BPM ({summary.minPulse}–{summary.maxPulse})
+            Avg Pulse {summary.avgPulse} <TermTip term="BPM" /> ({summary.minPulse}–{summary.maxPulse})
           </p>
         {:else}
           <p class="text-2xl font-bold font-mono text-slate-400 mt-1">—</p>
@@ -851,7 +854,7 @@
     </div>
   </section>
 
-  <!-- Main ApexCharts Surface with Unmistakable Checked-Circle Series Controls -->
+  <!-- Main ApexCharts chart and series toggles -->
   <section
     {@attach sentinelReactive()}
     class="bg-white dark:bg-[#111B24] border border-slate-200 dark:border-slate-800 rounded-xl p-6"
@@ -860,7 +863,7 @@
       <div>
         <h2 class="text-lg font-bold text-[#111C22] dark:text-slate-100">
           {#if chartMode === 'timeline'}
-            Systolic &amp; Diastolic Trend (ApexCharts)
+            Systolic &amp; Diastolic Trend
           {:else if chartMode === 'am_pm'}
             Morning vs. Evening Blood Pressure Comparison
           {:else if chartMode === 'vascular'}
@@ -875,9 +878,9 @@
           {:else if chartMode === 'am_pm'}
             Compare morning wake-up readings against evening readings to spot morning surges.
           {:else if chartMode === 'vascular'}
-            Normal Pulse Pressure is around 40 mmHg; normal MAP is typically 70–100 mmHg.
+            Normal Pulse Pressure is around 40 <TermTip term="mmHg" />; normal <TermTip term="MAP" /> is typically 70–100 <TermTip term="mmHg" />.
           {:else}
-            Breakdown of all {summary.count} readings in this scoped window by AHA guideline zone.
+            Breakdown of all {summary.count} readings in this scoped window by <TermTip term="AHA" /> guideline zone.
           {/if}
         </p>
       </div>
@@ -1143,10 +1146,10 @@
             {#if selectedChangeImpact.beforeAvgSys !== null && selectedChangeImpact.beforeAvgDia !== null}
               <p class="text-2xl font-bold font-mono tabular-nums text-[#111C22] dark:text-white mt-1">
                 {selectedChangeImpact.beforeAvgSys}/{selectedChangeImpact.beforeAvgDia}
-                <span class="text-xs font-normal text-slate-500 dark:text-slate-400">mmHg</span>
+                <span class="text-xs font-normal text-slate-500 dark:text-slate-400"><TermTip term="mmHg" /></span>
               </p>
               <p class="text-xs text-slate-500 dark:text-slate-400 mt-1 font-mono tabular-nums">
-                {selectedChangeImpact.beforeCount} readings · Avg Pulse {selectedChangeImpact.beforeAvgPulse} BPM
+                {selectedChangeImpact.beforeCount} readings · Avg Pulse {selectedChangeImpact.beforeAvgPulse} <TermTip term="BPM" />
               </p>
             {:else}
               <p class="text-lg font-medium text-slate-400 mt-2">Not enough prior readings</p>
@@ -1158,10 +1161,10 @@
             {#if selectedChangeImpact.afterAvgSys !== null && selectedChangeImpact.afterAvgDia !== null}
               <p class="text-2xl font-bold font-mono tabular-nums text-[#111C22] dark:text-white mt-1">
                 {selectedChangeImpact.afterAvgSys}/{selectedChangeImpact.afterAvgDia}
-                <span class="text-xs font-normal text-slate-500 dark:text-slate-400">mmHg</span>
+                <span class="text-xs font-normal text-slate-500 dark:text-slate-400"><TermTip term="mmHg" /></span>
               </p>
               <p class="text-xs text-slate-500 dark:text-slate-400 mt-1 font-mono tabular-nums">
-                {selectedChangeImpact.afterCount} readings · Avg Pulse {selectedChangeImpact.afterAvgPulse} BPM
+                {selectedChangeImpact.afterCount} readings · Avg Pulse {selectedChangeImpact.afterAvgPulse} <TermTip term="BPM" />
               </p>
             {:else}
               <p class="text-lg font-medium text-slate-400 mt-2">Waiting for follow-up readings</p>
@@ -1190,7 +1193,7 @@
                     ? `+${selectedChangeImpact.deltaDia}`
                     : selectedChangeImpact.deltaDia}
                 </p>
-                <span class="text-xs text-slate-500 dark:text-slate-400">mmHg</span>
+                <span class="text-xs text-slate-500 dark:text-slate-400"><TermTip term="mmHg" /></span>
               </div>
               <p class="text-xs text-slate-600 dark:text-slate-400 mt-1">
                 {selectedChange.reason}

@@ -1,4 +1,5 @@
 @import "tailwindcss";
+@import "@staticcanvas/lume/css";
 @custom-variant dark (&:where(.dark, .dark *));
 
 @theme {
@@ -80,7 +81,7 @@
   }
 }
 
-/* @staticcanvas/sentinel reactive scroll animations (compositor-only, calm & crisp) */
+/* @staticcanvas/sentinel reactive scroll transitions */
 .sentinel-reactive {
   opacity: calc(0.28 + (var(--sentinel-progress, 0) * 0.72));
   transform: translate3d(0, calc((1 - var(--sentinel-progress, 0)) * 14px), 0)
@@ -197,6 +198,107 @@
   }
 }
 
+/* Theme accent color palettes (driven by html[data-accent]) */
+:root,
+html[data-accent="teal"] {
+  --ch-accent: #0F5C6E;
+  --ch-accent-hover: #0B4654;
+  --ch-accent-dark: #0D9488;
+  --ch-accent-dark-hover: #14B8A6;
+  --ch-accent-text-dark: #2DD4BF;
+  --ch-accent-soft-dark: rgba(19, 78, 74, 0.4);
+}
+
+html[data-accent="blue"] {
+  --ch-accent: #1D4ED8;
+  --ch-accent-hover: #1E40AF;
+  --ch-accent-dark: #2563EB;
+  --ch-accent-dark-hover: #3B82F6;
+  --ch-accent-text-dark: #60A5FA;
+  --ch-accent-soft-dark: rgba(30, 58, 138, 0.4);
+}
+
+html[data-accent="indigo"] {
+  --ch-accent: #4338CA;
+  --ch-accent-hover: #3730A3;
+  --ch-accent-dark: #4F46E5;
+  --ch-accent-dark-hover: #6366F1;
+  --ch-accent-text-dark: #818CF8;
+  --ch-accent-soft-dark: rgba(49, 46, 129, 0.4);
+}
+
+html[data-accent="emerald"] {
+  --ch-accent: #047857;
+  --ch-accent-hover: #065F46;
+  --ch-accent-dark: #059669;
+  --ch-accent-dark-hover: #10B981;
+  --ch-accent-text-dark: #34D399;
+  --ch-accent-soft-dark: rgba(6, 78, 59, 0.4);
+}
+
+html[data-accent="rose"] {
+  --ch-accent: #BE123C;
+  --ch-accent-hover: #9F1239;
+  --ch-accent-dark: #E11D48;
+  --ch-accent-dark-hover: #F43F5E;
+  --ch-accent-text-dark: #FB7185;
+  --ch-accent-soft-dark: rgba(136, 19, 55, 0.4);
+}
+
+html[data-accent="amber"] {
+  --ch-accent: #B45309;
+  --ch-accent-hover: #92400E;
+  --ch-accent-dark: #D97706;
+  --ch-accent-dark-hover: #F59E0B;
+  --ch-accent-text-dark: #FBBF24;
+  --ch-accent-soft-dark: rgba(120, 53, 15, 0.4);
+}
+
+html[data-accent]:not([data-accent="teal"]) .bg-\[\#0F5C6E\] {
+  background-color: var(--ch-accent) !important;
+}
+html[data-accent]:not([data-accent="teal"]) .hover\:bg-\[\#0B4654\]:hover {
+  background-color: var(--ch-accent-hover) !important;
+}
+html[data-accent]:not([data-accent="teal"]) .text-\[\#0F5C6E\] {
+  color: var(--ch-accent) !important;
+}
+html[data-accent]:not([data-accent="teal"]) .border-\[\#0F5C6E\] {
+  border-color: var(--ch-accent) !important;
+}
+html[data-accent]:not([data-accent="teal"]) .stroke-\[\#0F5C6E\] {
+  stroke: var(--ch-accent) !important;
+}
+html.dark[data-accent]:not([data-accent="teal"]) .dark\:bg-teal-600,
+html.dark[data-accent]:not([data-accent="teal"]) .dark\:bg-teal-500 {
+  background-color: var(--ch-accent-dark) !important;
+}
+html.dark[data-accent]:not([data-accent="teal"]) .dark\:hover\:bg-teal-500:hover {
+  background-color: var(--ch-accent-dark-hover) !important;
+}
+html.dark[data-accent]:not([data-accent="teal"]) .dark\:text-teal-400,
+html.dark[data-accent]:not([data-accent="teal"]) .dark\:text-teal-300 {
+  color: var(--ch-accent-text-dark) !important;
+}
+html.dark[data-accent]:not([data-accent="teal"]) .dark\:border-teal-500,
+html.dark[data-accent]:not([data-accent="teal"]) .dark\:border-teal-400 {
+  border-color: var(--ch-accent-text-dark) !important;
+}
+html.dark[data-accent]:not([data-accent="teal"]) .dark\:stroke-teal-400,
+html.dark[data-accent]:not([data-accent="teal"]) .dark\:stroke-teal-300 {
+  stroke: var(--ch-accent-text-dark) !important;
+}
+html.dark[data-accent]:not([data-accent="teal"]) .dark\:bg-teal-950\/40,
+html.dark[data-accent]:not([data-accent="teal"]) .dark\:bg-teal-950\/50 {
+  background-color: var(--ch-accent-soft-dark) !important;
+}
+
+/* @staticcanvas/lume tooltip theme alignment */
+.lume-tooltip {
+  font-family: var(--font-sans) !important;
+  z-index: 70 !important;
+}
+
 /* Clean clinical print styling for Doctor Report (always crisp light paper) */
 @media print {
   html,
@@ -208,7 +310,8 @@
     color-scheme: light !important;
   }
 
-  .no-print {
+  .no-print,
+  .lume-tooltip {
     display: none !important;
   }
 

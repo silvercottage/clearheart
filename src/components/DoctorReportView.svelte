@@ -18,6 +18,7 @@
     formatChangeTypeLabel,
     formatCuffSizeLabel,
     formatDisplayDate,
+    formatGenderLabel,
     formatMonitorTypeLabel,
     formatTime12h,
     toLocalDateKey,
@@ -26,6 +27,7 @@
   import { sentinelReactive } from '../utils/sentinel';
   import ClearHeartLogo from './ClearHeartLogo.svelte';
   import Icon from './Icon.svelte';
+  import TermTip from './TermTip.svelte';
 
   interface Props {
     appState: AppDataState;
@@ -130,7 +132,7 @@
           Doctor Report &amp; Data Export
         </h1>
         <p class="text-[15px] text-slate-600 dark:text-slate-400 mt-1">
-          Generate a clean clinical PDF, CSV spreadsheet, or printed sheet for her next cardiology appointment.
+          Generate a clean clinical PDF, CSV spreadsheet, or printed sheet for the next cardiology appointment.
         </p>
       </div>
 
@@ -253,11 +255,15 @@
           </p>
           <h2 class="text-2xl font-bold text-[#111C22] dark:text-white mt-1">{appState.profile.name}</h2>
           <p class="text-sm text-slate-600 dark:text-slate-400 mt-1">
-            {#if appState.profile.dateOfBirth}
-              DOB: {formatDisplayDate(appState.profile.dateOfBirth)}
+            {#if formatGenderLabel(appState.profile.gender)}
+              {formatGenderLabel(appState.profile.gender)}
               <span class="mx-1.5" aria-hidden="true">·</span>
             {/if}
-            Goal BP: &lt;{appState.profile.targetSystolic}/{appState.profile.targetDiastolic} mmHg
+            {#if appState.profile.dateOfBirth}
+              <TermTip term="DOB" />: {formatDisplayDate(appState.profile.dateOfBirth)}
+              <span class="mx-1.5" aria-hidden="true">·</span>
+            {/if}
+            Goal <TermTip term="BP" />: &lt;{appState.profile.targetSystolic}/{appState.profile.targetDiastolic} <TermTip term="mmHg" />
           </p>
           <p class="text-xs text-slate-500 dark:text-slate-400 mt-1">
             Monitor: {formatMonitorTypeLabel(appState.profile.monitorType)}{#if appState.profile.monitorModel} ({appState.profile.monitorModel}){/if}{#if appState.profile.cuffSize !== 'na'}<span class="mx-1.5" aria-hidden="true">·</span>Cuff: {formatCuffSizeLabel(appState.profile.cuffSize)}{/if}{#if appState.profile.monitorCalibratedDate}<span class="mx-1.5" aria-hidden="true">·</span>Checked {formatDisplayDate(appState.profile.monitorCalibratedDate)}{/if}
@@ -286,7 +292,10 @@
       <div>
         <p class="text-xs text-slate-500 dark:text-slate-400">Period Average BP</p>
         <p class="text-xl font-bold font-mono tabular-nums text-[#111C22] dark:text-white mt-1">
-          {summary.count > 0 ? `${summary.avgSystolic}/${summary.avgDiastolic} mmHg` : '—'}
+          {summary.count > 0 ? `${summary.avgSystolic}/${summary.avgDiastolic}` : '—'}
+          {#if summary.count > 0}
+            <span class="text-xs font-normal text-slate-500 dark:text-slate-400"><TermTip term="mmHg" /></span>
+          {/if}
         </p>
         <p class="text-xs mt-0.5 {avgCategory?.textColor ?? 'text-slate-500'} font-semibold">
           {avgCategory ? `${avgCategory.label} (n=${summary.count})` : 'No readings'}
@@ -304,12 +313,19 @@
       </div>
 
       <div>
-        <p class="text-xs text-slate-500 dark:text-slate-400">Pulse / PP / MAP</p>
+        <p class="text-xs text-slate-500 dark:text-slate-400">Pulse / <TermTip term="PP" /> / <TermTip term="MAP" /></p>
         <p class="text-base font-bold font-mono tabular-nums text-[#111C22] dark:text-white mt-1">
-          {summary.count > 0 ? `${summary.avgPulse} BPM` : '—'}
+          {summary.count > 0 ? summary.avgPulse : '—'}
+          {#if summary.count > 0}
+            <span class="text-xs font-normal text-slate-500 dark:text-slate-400"><TermTip term="BPM" /></span>
+          {/if}
         </p>
         <p class="text-xs font-mono tabular-nums text-slate-600 dark:text-slate-400 mt-0.5">
-          {summary.count > 0 ? `PP ${summary.avgPulsePressure} · MAP ${summary.avgMAP} mmHg` : '—'}
+          {#if summary.count > 0}
+            <TermTip term="PP" /> {summary.avgPulsePressure} · <TermTip term="MAP" /> {summary.avgMAP} <TermTip term="mmHg" />
+          {:else}
+            —
+          {/if}
         </p>
       </div>
 
@@ -399,10 +415,10 @@
             <thead>
               <tr class="border-b border-slate-200 dark:border-slate-800 text-xs font-semibold text-slate-600 dark:text-slate-400">
                 <th class="py-2.5 pr-4">Date &amp; Time</th>
-                <th class="py-2.5 px-3 text-right">SYS / DIA</th>
+                <th class="py-2.5 px-3 text-right"><TermTip term="SYS" /> / <TermTip term="DIA" /></th>
                 <th class="py-2.5 px-3 text-right">Pulse</th>
-                <th class="py-2.5 px-3 text-right">PP / MAP</th>
-                <th class="py-2.5 px-3">AHA Status</th>
+                <th class="py-2.5 px-3 text-right"><TermTip term="PP" /> / <TermTip term="MAP" /></th>
+                <th class="py-2.5 px-3"><TermTip term="AHA" /> Status</th>
                 <th class="py-2.5 pl-3">Notes &amp; Context</th>
               </tr>
             </thead>
