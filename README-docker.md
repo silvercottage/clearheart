@@ -87,8 +87,8 @@ The [Dockerfile](Dockerfile) runs two stages on `oven/bun:1-alpine`:
 ## GitHub Actions CI/CD
 
 [.github/workflows/ci-docker.yml](.github/workflows/ci-docker.yml):
-- Runs `bun run lint` and `bun run build` on pushes and pull requests targeting `main` and `develop`, as well as `v*` tags.
-- Builds the Alpine image on every run, and pushes multi-arch (`linux/amd64`, `linux/arm64`) images to `silvercottage/clearheart` on pushes to `main` or `v*` tags.
+- Runs `bun run lint` and `bun run build` on pushes and pull requests targeting `main` and `develop`, as well as `v*.*.*-release` tags (other tags are ignored).
+- Builds the Alpine image on every run, and pushes multi-arch (`linux/amd64`, `linux/arm64`) images to `silvercottage/clearheart` on `v*.*.*-release` tags (for example `v0.1.0-release`).
 
 ### Required Repository Secret
 
