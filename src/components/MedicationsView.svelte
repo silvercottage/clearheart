@@ -264,7 +264,7 @@
         Heart Medications &amp; Dosage History
       </h1>
       <p class="text-[15px] text-slate-600 dark:text-slate-400 mt-1">
-        Keep daily reminders accurate and record every prescription adjustment so trends show how her body responds.
+        Keep daily reminders accurate and record every prescription adjustment so trends show how the body responds.
       </p>
     </div>
 
@@ -296,7 +296,7 @@
       <div class="p-10 text-center">
         <p class="text-base font-medium text-slate-700 dark:text-slate-200">No active medications added</p>
         <p class="text-sm text-slate-500 dark:text-slate-400 mt-1">
-          Add her heart or blood pressure pills to enable daily reminders and track dosage changes.
+          Add heart or blood pressure pills to enable daily reminders and track dosage changes.
         </p>
         <button
           type="button"
@@ -444,7 +444,7 @@
     <div class="px-6 py-5 border-b border-slate-200 dark:border-slate-800">
       <h2 class="text-lg font-bold text-[#111C22] dark:text-slate-100">Medication Change Timeline</h2>
       <p class="text-sm text-slate-500 dark:text-slate-400 mt-0.5">
-        Every change is marked on the Blood Pressure Trend chart and included in her Doctor Report.
+        Every change is marked on the Blood Pressure Trend chart and included in the Doctor Report.
       </p>
     </div>
 
@@ -454,7 +454,7 @@
           No medication changes recorded yet
         </p>
         <p class="text-sm text-slate-500 dark:text-slate-400 mt-1">
-          When her doctor adjusts a dose or switches a pill, tap "Record Dosage Change" above to log it.
+          When a doctor adjusts a dose or switches a pill, tap "Record Dosage Change" above to log it.
         </p>
       </div>
     {:else}
@@ -653,7 +653,7 @@
 
         <div>
           <label for="med-instructions" class="block text-sm font-semibold text-[#111C22] dark:text-slate-100 mb-1.5">
-            Simple Instructions for Mom
+            Simple Instructions
           </label>
           <input
             id="med-instructions"
@@ -1041,7 +1041,7 @@
 
         <div>
           <label for="edit-med-instructions" class="block text-sm font-semibold text-[#111C22] dark:text-slate-100 mb-1.5">
-            Simple Instructions for Mom
+            Simple Instructions
           </label>
           <input
             id="edit-med-instructions"

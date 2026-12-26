@@ -179,8 +179,17 @@ function validateProfilePayload(body: Record<string, unknown>, current: PatientP
       ? body.themeMode
       : current.themeMode ?? 'system';
 
+  const gender =
+    body.gender === 'female' ||
+    body.gender === 'male' ||
+    body.gender === 'non_binary' ||
+    body.gender === 'unspecified'
+      ? body.gender
+      : current.gender ?? 'unspecified';
+
   return {
     name,
+    gender,
     dateOfBirth,
     doctorName: cleanString(body.doctorName, 120),
     clinicName: cleanString(body.clinicName, 140),

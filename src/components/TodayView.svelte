@@ -320,7 +320,7 @@
             No daily medications scheduled yet
           </p>
           <p class="text-sm text-slate-500 dark:text-slate-400 mt-1 max-w-sm">
-            Add her daily heart or blood pressure prescriptions to get simple one-tap reminders.
+            Add daily heart or blood pressure prescriptions to get simple one-tap reminders.
           </p>
           <button
             type="button"
@@ -460,7 +460,7 @@
             No blood pressure readings yet
           </p>
           <p class="text-sm text-slate-500 dark:text-slate-400 mt-1">
-            Tap "Log Reading" to record her first systolic, diastolic, and pulse values.
+            Tap "Log Reading" to record the first systolic, diastolic, and pulse values.
           </p>
         </div>
       {/if}

@@ -117,6 +117,7 @@ export async function initDatabase(): Promise<void> {
     CREATE TABLE IF NOT EXISTS patient_profile (
       id INTEGER PRIMARY KEY CHECK (id = 1),
       name TEXT NOT NULL,
+      gender TEXT NOT NULL DEFAULT 'unspecified',
       date_of_birth TEXT NOT NULL DEFAULT '',
       doctor_name TEXT NOT NULL DEFAULT '',
       clinic_name TEXT NOT NULL DEFAULT '',
@@ -194,6 +195,7 @@ export async function initDatabase(): Promise<void> {
   const migrations: [string, string][] = [
     ['dark_mode', 'INTEGER NOT NULL DEFAULT 0'],
     ['theme_mode', "TEXT NOT NULL DEFAULT 'system'"],
+    ['gender', "TEXT NOT NULL DEFAULT 'unspecified'"],
     ['monitor_type', "TEXT NOT NULL DEFAULT 'upper_arm_auto'"],
     ['monitor_model', "TEXT NOT NULL DEFAULT ''"],
     ['cuff_size', "TEXT NOT NULL DEFAULT 'standard'"],
@@ -229,7 +231,12 @@ export function getFullState(): AppDataState {
   const pRow = db.prepare('SELECT * FROM patient_profile WHERE id = 1').get();
   const profile: PatientProfile = pRow
     ? {
-        name: String(pRow.name ?? 'Mom'),
+        name: String(pRow.name ?? 'Patient'),
+        gender: (
+          pRow.gender === 'female' || pRow.gender === 'male' || pRow.gender === 'non_binary'
+            ? pRow.gender
+            : 'unspecified'
+        ),
         dateOfBirth: String(pRow.date_of_birth ?? ''),
         doctorName: String(pRow.doctor_name ?? ''),
         clinicName: String(pRow.clinic_name ?? ''),
@@ -338,13 +345,14 @@ export function replaceAllData(state: AppDataState): AppDataState {
 
     db.prepare(
       `INSERT INTO patient_profile (
-        id, name, date_of_birth, doctor_name, clinic_name, doctor_phone,
+        id, name, gender, date_of_birth, doctor_name, clinic_name, doctor_phone,
         target_systolic, target_diastolic, large_text_mode, dark_mode, theme_mode,
         monitor_type, monitor_model, cuff_size, default_arm, default_posture,
         monitor_calibrated_date, is_sample_data
-      ) VALUES (1, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
+      ) VALUES (1, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
     ).run(
       state.profile.name,
+      state.profile.gender ?? 'unspecified',
       state.profile.dateOfBirth,
       state.profile.doctorName,
       state.profile.clinicName,
@@ -646,6 +654,7 @@ export function saveProfile(profile: PatientProfile): PatientProfile {
   db.prepare(
     `UPDATE patient_profile SET
       name = ?,
+      gender = ?,
       date_of_birth = ?,
       doctor_name = ?,
       clinic_name = ?,
@@ -665,6 +674,7 @@ export function saveProfile(profile: PatientProfile): PatientProfile {
     WHERE id = 1`
   ).run(
     profile.name,
+    profile.gender ?? 'unspecified',
     profile.dateOfBirth,
     profile.doctorName,
     profile.clinicName,

@@ -18,6 +18,7 @@
     formatChangeTypeLabel,
     formatCuffSizeLabel,
     formatDisplayDate,
+    formatGenderLabel,
     formatMonitorTypeLabel,
     formatTime12h,
     toLocalDateKey,
@@ -130,7 +131,7 @@
           Doctor Report &amp; Data Export
         </h1>
         <p class="text-[15px] text-slate-600 dark:text-slate-400 mt-1">
-          Generate a clean clinical PDF, CSV spreadsheet, or printed sheet for her next cardiology appointment.
+          Generate a clean clinical PDF, CSV spreadsheet, or printed sheet for the next cardiology appointment.
         </p>
       </div>
 
@@ -253,6 +254,10 @@
           </p>
           <h2 class="text-2xl font-bold text-[#111C22] dark:text-white mt-1">{appState.profile.name}</h2>
           <p class="text-sm text-slate-600 dark:text-slate-400 mt-1">
+            {#if formatGenderLabel(appState.profile.gender)}
+              {formatGenderLabel(appState.profile.gender)}
+              <span class="mx-1.5" aria-hidden="true">·</span>
+            {/if}
             {#if appState.profile.dateOfBirth}
               DOB: {formatDisplayDate(appState.profile.dateOfBirth)}
               <span class="mx-1.5" aria-hidden="true">·</span>

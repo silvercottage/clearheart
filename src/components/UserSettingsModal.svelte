@@ -3,6 +3,7 @@
     ArmUsed,
     CuffSize,
     MonitorType,
+    PatientGender,
     PatientProfile,
     PostureUsed,
     ThemeMode,
@@ -20,6 +21,7 @@
   let { profile, isSaving, onClose, onSave }: Props = $props();
 
   let draftName = $state('');
+  let draftGender = $state<PatientGender>('unspecified');
   let draftDob = $state('');
   let draftDoctor = $state('');
   let draftClinic = $state('');
@@ -40,6 +42,7 @@
 
   $effect(() => {
     draftName = profile.name;
+    draftGender = profile.gender ?? 'unspecified';
     draftDob = profile.dateOfBirth;
     draftDoctor = profile.doctorName;
     draftClinic = profile.clinicName;
@@ -97,7 +100,8 @@
     try {
       await onSave({
         ...profile,
-        name: draftName.trim() || 'Mom',
+        name: draftName.trim() || 'Patient',
+        gender: draftGender,
         dateOfBirth: draftDob,
         doctorName: draftDoctor.trim(),
         clinicName: draftClinic.trim(),
@@ -146,7 +150,7 @@
           User &amp; Monitor Settings
         </h2>
         <p class="text-sm text-slate-600 dark:text-slate-400 mt-0.5">
-          Set her blood pressure monitor, default measurement posture, doctor details, and reading comfort.
+          Set the blood pressure monitor, default measurement posture, doctor details, and reading comfort.
         </p>
       </div>
       <button
@@ -168,7 +172,7 @@
             Blood Pressure Monitor
           </h3>
           <p class="text-sm text-slate-600 dark:text-slate-400 mt-0.5">
-            Choose the monitor she uses at home. This appears on doctor reports and pre-fills her default arm and posture.
+            Choose the monitor used at home. This appears on doctor reports and pre-fills the default arm and posture.
           </p>
         </div>
 
@@ -297,11 +301,11 @@
             Patient &amp; Physician Profile
           </h3>
           <p class="text-sm text-slate-600 dark:text-slate-400 mt-0.5">
-            Used for personalized target goals and the header of her doctor reports.
+            Used for personalized target goals and the header of doctor reports.
           </p>
         </div>
 
-        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
           <div>
             <label for="set-name" class="block text-sm font-semibold text-[#111C22] dark:text-slate-100 mb-1.5">
               Patient Name
@@ -314,6 +318,21 @@
               bind:value={draftName}
               class="w-full min-h-[44px] px-3.5 bg-white dark:bg-[#0B1217] border border-slate-300 dark:border-slate-700 rounded-lg text-[15px] text-[#111C22] dark:text-slate-100 focus:outline-none focus:border-[#0F5C6E] dark:focus:border-teal-400"
             />
+          </div>
+          <div>
+            <label for="set-gender" class="block text-sm font-semibold text-[#111C22] dark:text-slate-100 mb-1.5">
+              Gender
+            </label>
+            <select
+              id="set-gender"
+              bind:value={draftGender}
+              class="w-full min-h-[44px] px-3.5 bg-white dark:bg-[#0B1217] border border-slate-300 dark:border-slate-700 rounded-lg text-[15px] text-[#111C22] dark:text-slate-100 focus:outline-none focus:border-[#0F5C6E] dark:focus:border-teal-400"
+            >
+              <option value="unspecified">Prefer not to say</option>
+              <option value="female">Female</option>
+              <option value="male">Male</option>
+              <option value="non_binary">Non-binary</option>
+            </select>
           </div>
           <div>
             <label for="set-dob" class="block text-sm font-semibold text-[#111C22] dark:text-slate-100 mb-1.5">

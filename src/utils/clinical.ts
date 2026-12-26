@@ -7,6 +7,7 @@ import {
   MedicationChange,
   MedicationDoseLog,
   MonitorType,
+  PatientGender,
   ReadingPeriod,
   TimeRangeKey,
 } from '../types/health';
@@ -488,6 +489,19 @@ export const CUFF_SIZE_OPTIONS: { id: CuffSize; label: string }[] = [
   { id: 'wrist', label: 'Wrist Cuff' },
   { id: 'na', label: 'Not Applicable' },
 ];
+
+export function formatGenderLabel(gender?: PatientGender): string {
+  switch (gender) {
+    case 'female':
+      return 'Female';
+    case 'male':
+      return 'Male';
+    case 'non_binary':
+      return 'Non-binary';
+    default:
+      return '';
+  }
+}
 
 export function formatMonitorTypeLabel(type: MonitorType): string {
   return MONITOR_TYPE_OPTIONS.find((o) => o.id === type)?.label ?? 'Upper Arm Cuff (Automatic)';

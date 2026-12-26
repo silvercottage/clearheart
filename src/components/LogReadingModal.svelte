@@ -500,7 +500,7 @@
       <!-- Symptoms Selection with unmistakable circular check states -->
       <div>
         <span class="block text-sm font-semibold text-[#111C22] dark:text-slate-100 mb-2">
-          How is she feeling right now?
+          How are you feeling right now?
         </span>
         <div class="flex flex-wrap gap-2">
           {#each allSymptoms as tag}
@@ -530,7 +530,7 @@
       <!-- Notes -->
       <div>
         <label for="input-notes" class="block text-sm font-semibold text-[#111C22] dark:text-slate-100 mb-2">
-          Notes for her doctor (optional)
+          Notes for the doctor (optional)
         </label>
         <textarea
           id="input-notes"
