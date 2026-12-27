@@ -45,7 +45,6 @@
     doseLogs: MedicationDoseLog[];
     isDark?: boolean;
     onOpenLogModal: () => void;
-    onOpenImportModal: () => void;
   }
 
   let {
@@ -56,7 +55,6 @@
     doseLogs,
     isDark,
     onOpenLogModal,
-    onOpenImportModal,
   }: Props = $props();
 
   const chartViews = [
@@ -1173,7 +1171,7 @@
           No readings between {formatDisplayDate(startDate)} and {formatDisplayDate(endDate)}
         </p>
         <p class="text-sm text-slate-500 dark:text-slate-400 mt-1">
-          Adjust the date range above, import historical CSV/JSON readings, or log a new reading.
+          Adjust the date range above, log a reading, or import historical readings in Settings.
         </p>
         <div class="mt-4 flex flex-wrap items-center justify-center gap-3">
           <button
@@ -1182,13 +1180,6 @@
             class="min-h-[44px] px-4 py-2 bg-white dark:bg-[#16222D] border border-slate-300 dark:border-slate-700 text-sm font-semibold text-[#111C22] dark:text-slate-100 rounded-lg cursor-pointer"
           >
             Show All History
-          </button>
-          <button
-            type="button"
-            onclick={onOpenImportModal}
-            class="min-h-[44px] px-4 py-2 bg-white dark:bg-[#16222D] border border-slate-300 dark:border-slate-700 text-sm font-semibold text-[#0F5C6E] dark:text-teal-400 rounded-lg cursor-pointer"
-          >
-            Import CSV / JSON
           </button>
           <button
             type="button"

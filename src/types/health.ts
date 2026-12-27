@@ -116,7 +116,7 @@ export interface AppDataState {
 
 export type TimeRangeKey = '7d' | '14d' | '30d' | '90d' | 'all' | 'custom';
 
-export type ActiveTab = 'today' | 'trends' | 'medications' | 'report';
+export type ActiveTab = 'today' | 'trends' | 'medications' | 'report' | 'settings';
 
 export type BPCategoryKey = 'normal' | 'elevated' | 'stage1' | 'stage2' | 'crisis';
 
