@@ -15,24 +15,24 @@ It gives patients a high-contrast log for daily pills and readings, while giving
 ## What It Does
 
 - **Daily Log (`Today`)**:
-  - Places the **Latest Reading** snapshot first on mobile screens and side-by-side with **Today's Heart Medications** on desktop.
-  - Logs systolic, diastolic, and pulse values with `−5 / −1 / +1 / +5` steppers, automatic AHA category classification, symptom tags, and saved arm/posture defaults.
-  - Records daily medication check-offs with overdue dose reminders and 14-day adherence counts.
+    - Places the **Latest Reading** snapshot first on mobile screens and side-by-side with **Today's Heart Medications** on desktop.
+    - Logs systolic, diastolic, and pulse values with `−5 / −1 / +1 / +5` steppers, automatic AHA category classification, symptom tags, and saved arm/posture defaults.
+    - Records daily medication check-offs with overdue dose reminders and 14-day adherence counts.
 - **Medications & Dosage History (`Medications`)**:
-  - Add, edit, pause/resume, or remove daily medications and scheduled reminder times.
-  - Record dosage, schedule, switch, or stop changes with effective dates and notes. Changes appear as markers on trend charts alongside **14-day Before vs. After BP impact**.
+    - Add, edit, pause/resume, or remove daily medications and scheduled reminder times.
+    - Record dosage, schedule, switch, or stop changes with effective dates and notes. Changes appear as markers on trend charts alongside **14-day Before vs. After BP impact**.
 - **Trend Charts (`Trends`)**:
-  - Four **ApexCharts** views: **BP Timeline**, **Morning vs. Evening**, **Pulse & Vascular (HR, Pulse Pressure, MAP)**, and **AHA Zones**.
-  - Toggle individual series, target goal lines, and medication event markers.
-  - Filter by custom **From / To** dates, presets (`7d`, `14d`, `30d`, `90d`, `All`), or `Previous / Next` period stepping.
+    - Four **ApexCharts** views: **BP Timeline**, **Morning vs. Evening**, **Pulse & Vascular (HR, Pulse Pressure, MAP)**, and **AHA Zones**.
+    - Toggle individual series, target goal lines, and medication event markers.
+    - Filter by custom **From / To** dates, presets (`7d`, `14d`, `30d`, `90d`, `All`), or `Previous / Next` period stepping.
 - **Settings & Appearance (`Settings`)**:
-  - Store home blood pressure monitor type (Upper Arm Automatic, Upper Arm Manual, Wrist Monitor, Smartwatch/Optical, Clinic/Pharmacy Kiosk), brand and model, cuff size, default arm and posture, and last accuracy check date.
-  - Configure patient and physician details, BP target goals, **Large Text Mode**, and **System / Light / Dark** appearance (follows your OS `prefers-color-scheme` by default).
+    - Store home blood pressure monitor type (Upper Arm Automatic, Upper Arm Manual, Wrist Monitor, Smartwatch/Optical, Clinic/Pharmacy Kiosk), brand and model, cuff size, default arm and posture, and last accuracy check date.
+    - Configure patient and physician details, BP target goals, **Large Text Mode**, and **System / Light / Dark** appearance (follows your OS `prefers-color-scheme` by default).
 - **Doctor Reports & Data Import (`Doctor Report` & `Import`)**:
-  - Export a **Doctor PDF** (clinical summary, active medications, dosage-change impact, monitor details, and readings log), export **CSV**, or print the light-paper report layout.
-  - Import **CSV** or **JSON** files with live preview, duplicate skipping, merge/replace modes, automatic extraction of medication names and dosages (`Medication` / `Dosage` columns or JSON fields), and full SQLite JSON backup/restore.
+    - Export a **Doctor PDF** (clinical summary, active medications, dosage-change impact, monitor details, and readings log), export **CSV**, or print the light-paper report layout.
+    - Import **CSV** or **JSON** files with live preview, duplicate skipping, merge/replace modes, automatic extraction of medication names and dosages (`Medication` / `Dosage` columns or JSON fields), and full SQLite JSON backup/restore.
 - **Local-First SQLite Storage**:
-  - Persists to `data/clearheart.sqlite` in WAL mode via `bun:sqlite` (with `node:sqlite` fallback on Node 22+) and no external cloud dependencies.
+    - Persists to `data/clearheart.sqlite` in WAL mode via `bun:sqlite` (with `node:sqlite` fallback on Node 22+) and no external cloud dependencies.
 
 ---
 
@@ -63,11 +63,11 @@ Open **http://localhost:3000**. On first launch, ClearHeart creates `data/clearh
 
 ### Available Scripts
 
-| Command | Description |
-| --- | --- |
-| `bun run dev` | Run the Bun + Express + Vite dev server on port `3000` |
-| `bun run build` | Build the production Svelte bundle into `dist/` |
-| `bun run lint` | Run `svelte-check` TypeScript and Svelte diagnostics |
+| Command         | Description                                                              |
+| --------------- | ------------------------------------------------------------------------ |
+| `bun run dev`   | Run the Bun + Express + Vite dev server on port `3000`                   |
+| `bun run build` | Build the production Svelte bundle into `dist/`                          |
+| `bun run lint`  | Run `svelte-check` TypeScript and Svelte diagnostics                     |
 | `bun run start` | Serve the built `dist/` bundle and SQLite API with `NODE_ENV=production` |
 
 ---
@@ -101,6 +101,10 @@ Create `./data` before starting so the bind-mounted `clearheart_data` volume has
 ```bash
 mkdir -p data
 docker compose -f docker-compose-build.yml up -d --build
+
+# uncompose
+
+docker compose -f docker-compose-build.yml down -v
 ```
 
 Open **http://localhost:3000** (override the host port with `PORT=8080 docker compose -f docker-compose-build.yml up -d`).
@@ -135,18 +139,18 @@ docker run -d \
 
 ## API Overview
 
-| Method | Endpoint | Purpose |
-| --- | --- | --- |
-| `GET` | `/api/health` | Server health check & active SQLite engine |
-| `GET` | `/api/state` | Fetch profile, readings, medications, change history, and dose logs |
-| `POST` / `PUT` / `DELETE` | `/api/readings` · `/api/readings/:id` | Create, edit, or delete a blood pressure reading |
-| `POST` | `/api/readings/import` | Bulk import validated CSV/JSON readings and extracted medications (`merge` or `replace`) |
-| `POST` / `PUT` / `DELETE` | `/api/medications` · `/api/medications/:id` | Add, edit, or remove a medication |
-| `POST` | `/api/medications/:id/change` | Record a dosage/schedule/switch/stop change atomically |
-| `DELETE` | `/api/medication-changes/:id` | Remove a medication change entry |
-| `POST` | `/api/dose-logs/toggle` | Check or uncheck a scheduled daily dose |
-| `PUT` | `/api/profile` | Update user settings, monitor details, doctor info, and preferences |
-| `POST` | `/api/import` · `/api/reset` | Restore a full JSON backup or reset to empty/sample state |
+| Method                    | Endpoint                                    | Purpose                                                                                  |
+| ------------------------- | ------------------------------------------- | ---------------------------------------------------------------------------------------- |
+| `GET`                     | `/api/health`                               | Server health check & active SQLite engine                                               |
+| `GET`                     | `/api/state`                                | Fetch profile, readings, medications, change history, and dose logs                      |
+| `POST` / `PUT` / `DELETE` | `/api/readings` · `/api/readings/:id`       | Create, edit, or delete a blood pressure reading                                         |
+| `POST`                    | `/api/readings/import`                      | Bulk import validated CSV/JSON readings and extracted medications (`merge` or `replace`) |
+| `POST` / `PUT` / `DELETE` | `/api/medications` · `/api/medications/:id` | Add, edit, or remove a medication                                                        |
+| `POST`                    | `/api/medications/:id/change`               | Record a dosage/schedule/switch/stop change atomically                                   |
+| `DELETE`                  | `/api/medication-changes/:id`               | Remove a medication change entry                                                         |
+| `POST`                    | `/api/dose-logs/toggle`                     | Check or uncheck a scheduled daily dose                                                  |
+| `PUT`                     | `/api/profile`                              | Update user settings, monitor details, doctor info, and preferences                      |
+| `POST`                    | `/api/import` · `/api/reset`                | Restore a full JSON backup or reset to empty/sample state                                |
 
 ---
 
