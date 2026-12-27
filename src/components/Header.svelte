@@ -17,6 +17,7 @@
     { id: 'trends', label: 'Trends', icon: 'chart' },
     { id: 'medications', label: 'Medications', icon: 'pill' },
     { id: 'report', label: 'Doctor Report', icon: 'file' },
+    { id: 'settings', label: 'Settings', icon: 'settings' },
   ];
 </script>
 
@@ -39,7 +40,7 @@
     </button>
 
     <!-- Zone 2: Clean single-line typography + icon navigation links -->
-    <nav class="hidden lg:flex items-center gap-4 xl:gap-6" aria-label="Main navigation">
+    <nav class="hidden lg:flex items-center gap-3 xl:gap-6" aria-label="Main navigation">
       {#each navItems as item}
         <button
           type="button"
@@ -79,7 +80,7 @@
   class="no-print lg:hidden fixed bottom-0 left-0 right-0 z-40 bg-white/95 dark:bg-[#0F171E]/95 backdrop-blur-md border-t border-slate-200 dark:border-slate-800"
   aria-label="Mobile navigation"
 >
-  <div class="grid grid-cols-4 min-h-[4rem] pb-[env(safe-area-inset-bottom)]">
+  <div class="grid grid-cols-5 min-h-[4rem] pb-[env(safe-area-inset-bottom)]">
     {#each navItems as item}
       <button
         type="button"

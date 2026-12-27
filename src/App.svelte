@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { onMount } from 'svelte';
+  import { onMount, tick } from 'svelte';
   import { Lume } from '@staticcanvas/lume';
   import DoctorReportView from './components/DoctorReportView.svelte';
   import Header from './components/Header.svelte';
@@ -8,7 +8,9 @@
   import LogReadingModal from './components/LogReadingModal.svelte';
   import MedicationsView from './components/MedicationsView.svelte';
   import TodayView from './components/TodayView.svelte';
-  import UserSettingsModal from './components/UserSettingsModal.svelte';
+  import SettingsForm from './components/SettingsForm.svelte';
+  import SettingsData from './components/SettingsData.svelte';
+  import { reportRangeForDays } from './components/ReportDateRange.svelte';
   import type {
     ActiveTab,
     AppDataState,
@@ -32,7 +34,6 @@
     updateMedicationApi,
     updateProfileApi,
   } from './utils/api';
-  import { formatMonitorTypeLabel } from './utils/clinical';
   import { sentinelScrollAnchor } from './utils/sentinel';
 
   let activeTab = $state<ActiveTab>('today');
@@ -44,7 +45,7 @@
   let toastTimer: ReturnType<typeof setTimeout> | null = null;
   let showLogModal = $state(false);
   let showImportModal = $state(false);
-  let showSettingsModal = $state(false);
+  let reportRange = $state(reportRangeForDays(30));
   let editingReading = $state<BPReading | null>(null);
   let isPageScrolled = $state(false);
   let systemPrefersDark = $state(false);
@@ -68,6 +69,12 @@
     if (typeof window !== 'undefined' && window.scrollY > 40) {
       window.scrollTo({ top: 0, behavior: 'smooth' });
     }
+  }
+
+  async function printReport() {
+    switchTab('report');
+    await tick();
+    window.print();
   }
 
   onMount(() => {
@@ -207,39 +214,6 @@
     }
   }
 
-  async function handleToggleLargeText() {
-    if (!appState) return;
-    const nextLarge = !appState.profile.largeTextMode;
-    const nextProfile: PatientProfile = {
-      ...appState.profile,
-      largeTextMode: nextLarge,
-    };
-    await runMutation(() => updateProfileApi(nextProfile));
-    showToast(nextLarge ? 'Large Text Mode enabled.' : 'Standard text size restored.');
-  }
-
-  async function handleToggleDarkMode() {
-    if (!appState) return;
-    const currentMode = appState.profile.themeMode ?? 'system';
-    const nextMode =
-      currentMode === 'system' ? 'light' : currentMode === 'light' ? 'dark' : 'system';
-    const nextDark =
-      nextMode === 'dark' || (nextMode === 'system' && systemPrefersDark);
-    const nextProfile: PatientProfile = {
-      ...appState.profile,
-      themeMode: nextMode,
-      darkMode: nextDark,
-    };
-    await runMutation(() => updateProfileApi(nextProfile));
-    showToast(
-      nextMode === 'system'
-        ? 'Theme set to follow system.'
-        : nextMode === 'dark'
-          ? 'Dark theme enabled.'
-          : 'Light theme enabled.'
-    );
-  }
-
   async function handleAddMedication(payload: {
     name: string;
     dosage: string;
@@ -333,70 +307,6 @@
   />
 
   <main class="flex-1 w-full px-4 sm:px-6 lg:px-8 pt-5 pb-8 lg:pb-12">
-    <!-- Global Workspace Utility Bar (Active Monitor Summary + Settings, Import, Large Text, Dark Mode) -->
-    {#if appState}
-      <div class="no-print mb-6 flex flex-wrap items-center justify-between gap-3">
-        <button
-          type="button"
-          onclick={() => (showSettingsModal = true)}
-          class="hidden md:inline-flex items-center gap-2 text-xs text-slate-500 dark:text-slate-400 hover:text-[#0F5C6E] dark:hover:text-teal-400 transition-colors cursor-pointer"
-          title="Configure blood pressure monitor and user settings"
-        >
-          <span class="font-medium text-slate-700 dark:text-slate-300">Monitor:</span>
-          <span>
-            {formatMonitorTypeLabel(appState.profile.monitorType)}{#if appState.profile.monitorModel} · {appState.profile.monitorModel}{/if}
-          </span>
-        </button>
-
-        <div class="flex flex-wrap items-center justify-start sm:justify-end gap-2 w-full md:w-auto">
-          <button
-            type="button"
-            onclick={() => (showSettingsModal = true)}
-            class="min-h-[40px] px-3 sm:px-3.5 py-1.5 text-sm font-medium rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#111B24] text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors inline-flex items-center gap-1.5 sm:gap-2 cursor-pointer whitespace-nowrap"
-          >
-            <Icon name="settings" size={15} />
-            <span>Settings</span>
-          </button>
-
-          <button
-            type="button"
-            onclick={() => (showImportModal = true)}
-            class="min-h-[40px] px-3 sm:px-3.5 py-1.5 text-sm font-medium rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#111B24] text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors inline-flex items-center gap-1.5 sm:gap-2 cursor-pointer whitespace-nowrap"
-          >
-            <Icon name="upload" size={15} />
-            <span class="sm:hidden">Import</span>
-            <span class="hidden sm:inline">Import CSV / JSON</span>
-          </button>
-
-          <button
-            type="button"
-            onclick={handleToggleLargeText}
-            disabled={isSaving}
-            aria-pressed={appState.profile.largeTextMode}
-            class="min-h-[40px] px-3 sm:px-3.5 py-1.5 text-sm font-medium rounded-lg border transition-colors inline-flex items-center gap-1.5 sm:gap-2 cursor-pointer whitespace-nowrap {appState.profile.largeTextMode
-              ? 'bg-[#0F5C6E] dark:bg-teal-600 text-white border-[#0F5C6E] dark:border-teal-500'
-              : 'bg-white dark:bg-[#111B24] text-slate-700 dark:text-slate-200 border-slate-200 dark:border-slate-800 hover:bg-slate-50 dark:hover:bg-slate-800'}"
-          >
-            <Icon name="text-size" size={15} />
-            <span class="sm:hidden">{appState.profile.largeTextMode ? 'Large: On' : 'Text'}</span>
-            <span class="hidden sm:inline">{appState.profile.largeTextMode ? 'Large Text: On' : 'Large Text'}</span>
-          </button>
-
-          <button
-            type="button"
-            onclick={handleToggleDarkMode}
-            disabled={isSaving}
-            title="Cycle theme: System, Light, or Dark"
-            class="min-h-[40px] px-3 sm:px-3.5 py-1.5 text-sm font-medium rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#111B24] text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors inline-flex items-center gap-1.5 sm:gap-2 cursor-pointer whitespace-nowrap"
-          >
-            <Icon name={themeMode === 'system' ? 'monitor' : themeMode === 'dark' ? 'moon' : 'sun'} size={15} />
-            <span class="sm:hidden">{themeMode === 'system' ? 'Auto' : themeMode === 'dark' ? 'Dark' : 'Light'}</span>
-            <span class="hidden sm:inline">{themeMode === 'system' ? 'Theme: System' : themeMode === 'dark' ? 'Theme: Dark' : 'Theme: Light'}</span>
-          </button>
-        </div>
-      </div>
-    {/if}
-
     {#if errorBanner}
       <div
         class="no-print mb-6 p-4 rounded-xl bg-[#FEF2F2] dark:bg-red-950/50 border border-[#FECACA] dark:border-red-900 text-sm font-medium text-[#B91C1C] dark:text-red-300 flex items-center justify-between gap-4"
@@ -430,11 +340,9 @@
           medications={appState.medications}
           doseLogs={appState.doseLogs}
           onOpenLogModal={openLogModal}
-          onOpenImportModal={() => (showImportModal = true)}
           onDeleteReading={handleDeleteReading}
           onToggleDose={handleToggleDose}
           onNavigate={switchTab}
-          onOpenSettings={() => (showSettingsModal = true)}
         />
       {:else if activeTab === 'trends'}
         {#await import('./components/TrendsView.svelte')}
@@ -448,7 +356,6 @@
             doseLogs={appState.doseLogs}
             isDark={resolvedDark}
             onOpenLogModal={() => openLogModal()}
-            onOpenImportModal={() => (showImportModal = true)}
           />
         {:catch}
           <p role="alert">Could not load trends. Reload the page and try again.</p>
@@ -466,12 +373,23 @@
           onDeleteChange={handleDeleteChange}
         />
       {:else if activeTab === 'report'}
-        <DoctorReportView
-          {appState}
-          onResetData={handleResetData}
-          onOpenImportModal={() => (showImportModal = true)}
-          onOpenSettings={() => (showSettingsModal = true)}
-        />
+        <DoctorReportView {appState} bind:range={reportRange} />
+      {:else if activeTab === 'settings'}
+        <div class="mx-auto max-w-4xl space-y-6">
+          <div class="flex flex-wrap items-baseline justify-between gap-2">
+            <h1 class="text-2xl font-bold tracking-tight sm:text-3xl">Settings</h1>
+            <a href="#data-exports" class="text-sm font-medium text-[#0F5C6E] underline dark:text-teal-400">Data &amp; exports</a>
+          </div>
+          <SettingsForm profile={appState.profile} {isSaving} onSave={handleSaveProfile} />
+          <SettingsData
+            {appState}
+            bind:range={reportRange}
+            {isSaving}
+            onResetData={handleResetData}
+            onOpenImportModal={() => (showImportModal = true)}
+            onPrint={printReport}
+          />
+        </div>
       {/if}
     {/if}
   </main>
@@ -503,15 +421,6 @@
     onClose={() => (showImportModal = false)}
     onImportReadings={handleImportReadings}
     onImportFullBackup={handleImportFullBackup}
-  />
-{/if}
-
-{#if showSettingsModal && appState}
-  <UserSettingsModal
-    profile={appState.profile}
-    {isSaving}
-    onClose={() => (showSettingsModal = false)}
-    onSave={handleSaveProfile}
   />
 {/if}
 

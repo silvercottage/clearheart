@@ -6,7 +6,6 @@
     MedicationChange,
     MedicationDoseLog,
   } from '../types/health';
-  import { downloadBackupJson } from '../utils/api';
   import {
     calcMAP,
     calcPulsePressure,
@@ -21,49 +20,14 @@
     formatGenderLabel,
     formatMonitorTypeLabel,
     formatTime12h,
-    toLocalDateKey,
   } from '../utils/clinical';
-  import { downloadDoctorCsv, downloadDoctorPdf } from '../utils/exportReport';
   import { sentinelReactive } from '../utils/sentinel';
   import ClearHeartLogo from './ClearHeartLogo.svelte';
-  import Icon from './Icon.svelte';
+  import ReportDateRange, { type ReportRange } from './ReportDateRange.svelte';
   import TermTip from './TermTip.svelte';
 
-  interface Props {
-    appState: AppDataState;
-    onResetData: (mode: 'empty' | 'sample') => Promise<void>;
-    onOpenImportModal: () => void;
-    onOpenSettings: () => void;
-  }
-
-  let { appState, onResetData, onOpenImportModal, onOpenSettings }: Props = $props();
-
-  function daysAgoKey(days: number): string {
-    const d = new Date();
-    d.setDate(d.getDate() - days);
-    return toLocalDateKey(d);
-  }
-
-  let startDate = $state(daysAgoKey(29));
-  let endDate = $state(toLocalDateKey(new Date()));
-  let activeQuickRange = $state<'14' | '30' | '90' | 'all' | 'custom'>('30');
-  let confirmingResetMode = $state<'empty' | 'sample' | null>(null);
-  let statusNotice = $state('');
-  let isDownloadingPdf = $state(false);
-
-  function applyQuickRange(days: 14 | 30 | 90) {
-    startDate = daysAgoKey(days - 1);
-    endDate = toLocalDateKey(new Date());
-    activeQuickRange = String(days) as '14' | '30' | '90';
-  }
-
-  function applyAllHistory() {
-    if (appState.readings.length === 0) return;
-    const dates = appState.readings.map((r) => toLocalDateKey(new Date(r.timestamp))).sort();
-    startDate = dates[0];
-    endDate = dates[dates.length - 1];
-    activeQuickRange = 'all';
-  }
+  let { appState, range = $bindable() }: { appState: AppDataState; range: ReportRange } = $props();
+  const { startDate, endDate } = $derived(range);
 
   let reportReadings = $derived<BPReading[]>(
     filterReadingsByCustomDates(appState.readings, startDate, endDate)
@@ -100,155 +64,14 @@
     computeAdherenceStats(appState.medications, appState.doseLogs as MedicationDoseLog[], 14)
   );
 
-  async function handlePdfDownload() {
-    if (isDownloadingPdf) return;
-    isDownloadingPdf = true;
-    statusNotice = '';
-    try {
-      await downloadDoctorPdf({
-        profile: appState.profile,
-        readings: reportReadings,
-        allReadings: appState.readings,
-        medications: appState.medications,
-        medicationChanges: appState.medicationChanges as MedicationChange[],
-        doseLogs: appState.doseLogs,
-        startDate,
-        endDate,
-      });
-      statusNotice = 'Doctor PDF report downloaded.';
-    } catch {
-      statusNotice = 'Could not download the PDF. Try again.';
-    } finally {
-      isDownloadingPdf = false;
-    }
-  }
-
-  function handleCsvDownload() {
-    downloadDoctorCsv(appState.profile, reportReadings, startDate, endDate);
-    statusNotice = 'Spreadsheet CSV downloaded.';
-  }
-
-  function handlePrint() {
-    window.print();
-  }
 </script>
 
 <div class="space-y-8">
-  <!-- Controls Header (hidden when printing) -->
   <section class="no-print space-y-5">
-    <div class="flex flex-col md:flex-row md:items-end justify-between gap-4">
-      <div>
-        <h1 class="text-2xl sm:text-3xl font-bold text-[#111C22] dark:text-slate-100 tracking-tight">
-          Doctor Report &amp; Data Export
-        </h1>
-        <p class="text-[15px] text-slate-600 dark:text-slate-400 mt-1">
-          Generate a clean clinical PDF, CSV spreadsheet, or printed sheet for the next cardiology appointment.
-        </p>
-      </div>
-
-      <button
-        type="button"
-        onclick={onOpenSettings}
-        class="min-h-[44px] px-4 py-2 bg-white dark:bg-[#16222D] border border-slate-300 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800 text-sm font-semibold text-[#111C22] dark:text-slate-100 rounded-lg transition-colors self-start md:self-end cursor-pointer whitespace-nowrap inline-flex items-center gap-2"
-      >
-        <Icon name="settings" size={16} />
-        <span>User &amp; Monitor Settings</span>
-      </button>
+    <h1 class="text-2xl font-bold tracking-tight sm:text-3xl">Doctor Report</h1>
+    <div class="rounded-xl border border-slate-200 bg-white p-4 dark:border-slate-800 dark:bg-[#111B24] sm:p-5">
+      <ReportDateRange readings={appState.readings} bind:range />
     </div>
-
-    <!-- Date Range & Export Toolbar -->
-    <div class="bg-white dark:bg-[#111B24] border border-slate-200 dark:border-slate-800 rounded-xl p-5 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
-      <div class="flex flex-wrap items-center gap-3 min-w-0">
-        <div class="flex items-center gap-1 p-1 bg-slate-100 dark:bg-[#0B1217] border border-transparent dark:border-slate-800 rounded-lg overflow-x-auto max-w-full">
-          <button
-            type="button"
-            onclick={() => applyQuickRange(14)}
-            class="min-h-[36px] px-3 text-sm font-medium rounded-md transition-colors whitespace-nowrap shrink-0 cursor-pointer {activeQuickRange === '14'
-              ? 'bg-white dark:bg-[#1E2E3D] text-[#111C22] dark:text-white shadow-xs'
-              : 'text-slate-600 dark:text-slate-400 hover:text-[#111C22] dark:hover:text-white'}"
-          >
-            14 Days
-          </button>
-          <button
-            type="button"
-            onclick={() => applyQuickRange(30)}
-            class="min-h-[36px] px-3 text-sm font-medium rounded-md transition-colors whitespace-nowrap shrink-0 cursor-pointer {activeQuickRange === '30'
-              ? 'bg-white dark:bg-[#1E2E3D] text-[#111C22] dark:text-white shadow-xs'
-              : 'text-slate-600 dark:text-slate-400 hover:text-[#111C22] dark:hover:text-white'}"
-          >
-            30 Days
-          </button>
-          <button
-            type="button"
-            onclick={() => applyQuickRange(90)}
-            class="min-h-[36px] px-3 text-sm font-medium rounded-md transition-colors whitespace-nowrap shrink-0 cursor-pointer {activeQuickRange === '90'
-              ? 'bg-white dark:bg-[#1E2E3D] text-[#111C22] dark:text-white shadow-xs'
-              : 'text-slate-600 dark:text-slate-400 hover:text-[#111C22] dark:hover:text-white'}"
-          >
-            90 Days
-          </button>
-          <button
-            type="button"
-            onclick={applyAllHistory}
-            class="min-h-[36px] px-3 text-sm font-medium rounded-md transition-colors whitespace-nowrap shrink-0 cursor-pointer {activeQuickRange === 'all'
-              ? 'bg-white dark:bg-[#1E2E3D] text-[#111C22] dark:text-white shadow-xs'
-              : 'text-slate-600 dark:text-slate-400 hover:text-[#111C22] dark:hover:text-white'}"
-          >
-            All
-          </button>
-        </div>
-
-        <div class="flex flex-wrap items-center gap-2 text-sm w-full sm:w-auto min-w-0">
-          <input
-            type="date"
-            bind:value={startDate}
-            oninput={() => (activeQuickRange = 'custom')}
-            aria-label="Report start date"
-            class="flex-1 sm:flex-initial min-w-[136px] max-w-full min-h-[40px] px-3 bg-[#F7F9FA] dark:bg-[#0B1217] border border-slate-300 dark:border-slate-700 rounded-lg font-mono text-sm text-[#111C22] dark:text-slate-100 focus:outline-none focus:border-[#0F5C6E] dark:focus:border-teal-400"
-          />
-          <span class="text-slate-400 shrink-0">to</span>
-          <input
-            type="date"
-            bind:value={endDate}
-            oninput={() => (activeQuickRange = 'custom')}
-            aria-label="Report end date"
-            class="flex-1 sm:flex-initial min-w-[136px] max-w-full min-h-[40px] px-3 bg-[#F7F9FA] dark:bg-[#0B1217] border border-slate-300 dark:border-slate-700 rounded-lg font-mono text-sm text-[#111C22] dark:text-slate-100 focus:outline-none focus:border-[#0F5C6E] dark:focus:border-teal-400"
-          />
-        </div>
-      </div>
-
-      <div class="flex flex-wrap items-center gap-2.5">
-        <button
-          type="button"
-          onclick={handlePdfDownload}
-          disabled={isDownloadingPdf}
-          class="min-h-[44px] px-5 py-2.5 bg-[#0F5C6E] hover:bg-[#0B4654] dark:bg-teal-600 dark:hover:bg-teal-500 text-white text-sm font-semibold rounded-lg transition-colors flex items-center gap-2 whitespace-nowrap cursor-pointer"
-        >
-          <Icon name="download" size={17} />
-          <span>{isDownloadingPdf ? 'Preparing PDF…' : 'Download Doctor PDF'}</span>
-        </button>
-        <button
-          type="button"
-          onclick={handleCsvDownload}
-          class="min-h-[44px] px-4 py-2.5 bg-white dark:bg-[#16222D] hover:bg-slate-50 dark:hover:bg-slate-800 text-[#111C22] dark:text-slate-100 border border-slate-300 dark:border-slate-700 text-sm font-semibold rounded-lg transition-colors flex items-center gap-2 whitespace-nowrap cursor-pointer"
-        >
-          <Icon name="file" size={17} />
-          <span>Export CSV</span>
-        </button>
-        <button
-          type="button"
-          onclick={handlePrint}
-          class="min-h-[44px] px-4 py-2.5 bg-white dark:bg-[#16222D] hover:bg-slate-50 dark:hover:bg-slate-800 text-[#111C22] dark:text-slate-100 border border-slate-300 dark:border-slate-700 text-sm font-semibold rounded-lg transition-colors flex items-center gap-2 whitespace-nowrap cursor-pointer"
-        >
-          <Icon name="printer" size={17} />
-          <span>Print</span>
-        </button>
-      </div>
-    </div>
-
-    {#if statusNotice}
-      <p class="text-sm font-medium text-[#0F5C6E] dark:text-teal-400" role="status">{statusNotice}</p>
-    {/if}
   </section>
 
   <!-- Printable Clinical Report Sheet Preview -->
@@ -463,86 +286,4 @@
     </div>
   </article>
 
-  <!-- SQLite Import, Backup & Data Management (hidden when printing) -->
-  <section
-    {@attach sentinelReactive()}
-    class="no-print bg-white dark:bg-[#111B24] border border-slate-200 dark:border-slate-800 rounded-xl p-6 space-y-4"
-  >
-    <div>
-      <h2 class="text-base font-bold text-[#111C22] dark:text-slate-100">
-        Local SQLite Database · Import &amp; Backup
-      </h2>
-      <p class="text-sm text-slate-600 dark:text-slate-400 mt-0.5">
-        All readings, medications, and dosage changes live locally in SQLite. Import CSV spreadsheets or JSON backups anytime.
-      </p>
-    </div>
-
-    <div class="flex flex-wrap items-center gap-3">
-      <button
-        type="button"
-        onclick={onOpenImportModal}
-        class="min-h-[42px] px-4 py-2 bg-[#0F5C6E] hover:bg-[#0B4654] dark:bg-teal-600 dark:hover:bg-teal-500 text-sm font-semibold text-white rounded-lg flex items-center gap-2 cursor-pointer"
-      >
-        <Icon name="upload" size={16} />
-        <span>Import CSV or JSON</span>
-      </button>
-
-      <button
-        type="button"
-        onclick={() => {
-          downloadBackupJson(appState);
-          statusNotice = 'JSON database backup downloaded.';
-        }}
-        class="min-h-[42px] px-4 py-2 bg-white dark:bg-[#16222D] border border-slate-300 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800 text-sm font-medium text-[#111C22] dark:text-slate-100 rounded-lg flex items-center gap-2 cursor-pointer"
-      >
-        <Icon name="download" size={16} />
-        <span>Backup JSON</span>
-      </button>
-
-      {#if confirmingResetMode === 'empty'}
-        <div class="flex items-center gap-2 pl-2">
-          <span class="text-sm text-[#B91C1C] dark:text-red-400 font-medium">Clear all entries?</span>
-          <button
-            type="button"
-            onclick={async () => {
-              await onResetData('empty');
-              confirmingResetMode = null;
-              statusNotice = 'Started fresh with an empty log.';
-            }}
-            class="min-h-[38px] px-3 bg-[#B91C1C] text-white text-xs font-semibold rounded-lg cursor-pointer"
-          >
-            Yes, Start Fresh
-          </button>
-          <button
-            type="button"
-            onclick={() => (confirmingResetMode = null)}
-            class="min-h-[38px] px-2 text-xs text-slate-600 dark:text-slate-400 cursor-pointer"
-          >
-            Cancel
-          </button>
-        </div>
-      {:else}
-        <button
-          type="button"
-          onclick={() => (confirmingResetMode = 'empty')}
-          class="min-h-[42px] px-4 py-2 bg-white dark:bg-[#16222D] border border-slate-300 dark:border-slate-700 hover:border-red-300 dark:hover:border-red-800 hover:text-[#B91C1C] dark:hover:text-red-400 text-sm font-medium text-slate-600 dark:text-slate-300 rounded-lg cursor-pointer"
-        >
-          Start Fresh (Clear Data)
-        </button>
-      {/if}
-
-      {#if !appState.profile.isSampleData}
-        <button
-          type="button"
-          onclick={async () => {
-            await onResetData('sample');
-            statusNotice = 'Sample 28-day dataset loaded.';
-          }}
-          class="min-h-[42px] px-4 py-2 text-sm font-medium text-[#0F5C6E] dark:text-teal-400 hover:underline cursor-pointer"
-        >
-          Load Sample Data
-        </button>
-      {/if}
-    </div>
-  </section>
 </div>

@@ -29,8 +29,6 @@
     medications: Medication[];
     doseLogs: MedicationDoseLog[];
     onOpenLogModal: (reading?: BPReading) => void;
-    onOpenImportModal: () => void;
-    onOpenSettings: () => void;
     onDeleteReading: (id: string) => Promise<void>;
     onToggleDose: (medicationId: string, date: string, scheduledTime: string) => Promise<void>;
     onNavigate: (tab: ActiveTab) => void;
@@ -42,8 +40,6 @@
     medications,
     doseLogs,
     onOpenLogModal,
-    onOpenImportModal,
-    onOpenSettings,
     onDeleteReading,
     onToggleDose,
     onNavigate,
@@ -209,6 +205,46 @@
   }
 </script>
 
+{#snippet readingActions(reading: BPReading)}
+  {#if confirmingDeleteId === reading.id}
+    <div class="inline-flex items-center gap-2">
+      <button
+        type="button"
+        onclick={() => handleConfirmDelete(reading.id)}
+        class="min-h-[44px] lg:min-h-[36px] px-3 text-xs font-semibold text-white bg-[#B91C1C] hover:bg-[#991B1B] rounded-md cursor-pointer"
+      >
+        Delete
+      </button>
+      <button
+        type="button"
+        onclick={() => (confirmingDeleteId = null)}
+        class="min-h-[44px] lg:min-h-[36px] px-2.5 text-xs font-medium text-slate-600 dark:text-slate-400 hover:text-[#111C22] dark:hover:text-white cursor-pointer"
+      >
+        Cancel
+      </button>
+    </div>
+  {:else}
+    <div class="inline-flex items-center gap-1">
+      <button
+        type="button"
+        onclick={() => onOpenLogModal(reading)}
+        aria-label="Edit reading"
+        class="min-h-[44px] min-w-[44px] lg:min-h-[40px] lg:min-w-[40px] inline-flex items-center justify-center text-slate-500 dark:text-slate-400 hover:text-[#0F5C6E] dark:hover:text-teal-400 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-lg transition-colors cursor-pointer"
+      >
+        <Icon name="edit" size={16} />
+      </button>
+      <button
+        type="button"
+        onclick={() => (confirmingDeleteId = reading.id)}
+        aria-label="Delete reading"
+        class="min-h-[44px] min-w-[44px] lg:min-h-[40px] lg:min-w-[40px] inline-flex items-center justify-center text-slate-500 dark:text-slate-400 hover:text-[#B91C1C] dark:hover:text-red-400 hover:bg-red-50 dark:hover:bg-red-950/40 rounded-lg transition-colors cursor-pointer"
+      >
+        <Icon name="trash" size={16} />
+      </button>
+    </div>
+  {/if}
+{/snippet}
+
 <div class="space-y-8">
   <!-- Hero Greeting Row -->
   <section class="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
@@ -233,22 +269,15 @@
     >
       <p class="text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
         <strong class="font-semibold text-[#111C22] dark:text-slate-100">Sample 28-day log loaded.</strong>
-        Personalize patient &amp; monitor details in Settings, or start fresh under Doctor Report.
+        Update your profile or clear sample readings in Settings.
       </p>
       <div class="flex items-center gap-2 shrink-0">
         <button
           type="button"
-          onclick={onOpenSettings}
+          onclick={() => onNavigate('settings')}
           class="min-h-[38px] px-3 py-1.5 text-xs font-semibold text-[#0F5C6E] dark:text-teal-400 bg-[#F7F9FA] dark:bg-[#0B1217] hover:bg-slate-100 dark:hover:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg transition-colors whitespace-nowrap cursor-pointer"
         >
-          Personalize
-        </button>
-        <button
-          type="button"
-          onclick={() => onNavigate('report')}
-          class="min-h-[38px] px-3 py-1.5 text-xs font-medium text-slate-600 dark:text-slate-300 hover:text-[#111C22] dark:hover:text-white transition-colors whitespace-nowrap cursor-pointer"
-        >
-          Start Fresh
+          Open Settings
         </button>
         <button
           type="button"
@@ -631,7 +660,7 @@
     </div>
   </section>
 
-  <!-- Full Reading History Table with @staticcanvas/sentinel incremental scroll loading -->
+  <!-- Reading history with incremental scroll loading -->
   <section
     {@attach sentinelReactive()}
     class="bg-white dark:bg-[#111B24] border border-slate-200 dark:border-slate-800 rounded-xl overflow-hidden"
@@ -680,14 +709,6 @@
           {/each}
         </div>
 
-        <button
-          type="button"
-          onclick={onOpenImportModal}
-          class="min-h-[44px] px-3.5 py-2 bg-white dark:bg-[#16222D] hover:bg-slate-50 dark:hover:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-lg text-sm font-medium text-[#111C22] dark:text-slate-100 inline-flex items-center gap-2 whitespace-nowrap cursor-pointer"
-        >
-          <Icon name="upload" size={16} />
-          <span>Import CSV / JSON</span>
-        </button>
       </div>
     </div>
 
@@ -710,18 +731,70 @@
             >
               Log First Reading
             </button>
-            <button
-              type="button"
-              onclick={onOpenImportModal}
-              class="min-h-[44px] px-5 py-2.5 bg-white dark:bg-[#16222D] border border-slate-300 dark:border-slate-700 text-sm font-semibold text-[#111C22] dark:text-slate-100 rounded-lg transition-colors cursor-pointer"
-            >
-              Import CSV / JSON
-            </button>
           </div>
         {/if}
       </div>
     {:else}
-      <div class="overflow-x-auto">
+      <ul class="divide-y divide-slate-100 dark:divide-slate-800 lg:hidden">
+        {#each visibleReadingRows as row (row.reading.id)}
+          <li class="min-w-0 space-y-3 px-4 py-4">
+            <div class="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
+              <time datetime={row.reading.timestamp} class="text-sm font-medium">
+                {formatDisplayDate(row.reading.timestamp)}
+                <span class="text-slate-600 dark:text-slate-400">· {formatTime12h(row.reading.timestamp)}</span>
+              </time>
+              <span class="text-sm font-semibold {row.category.textColor}">{row.category.shortLabel}</span>
+            </div>
+
+            <dl class="grid grid-cols-2 gap-3 text-sm">
+              <div>
+                <dt class="text-slate-600 dark:text-slate-400">Blood pressure</dt>
+                <dd class="font-mono tabular-nums">
+                  <strong class="text-lg">{row.reading.systolic}/{row.reading.diastolic}</strong>
+                  <span class="text-xs text-slate-600 dark:text-slate-400"><TermTip term="mmHg" /></span>
+                </dd>
+              </div>
+              <div>
+                <dt class="text-slate-600 dark:text-slate-400">Pulse</dt>
+                <dd class="font-mono tabular-nums">
+                  <strong class="text-lg">{row.reading.pulse}</strong>
+                  <span class="text-xs text-slate-600 dark:text-slate-400"><TermTip term="BPM" /></span>
+                </dd>
+              </div>
+            </dl>
+
+            <div class="relative">
+              <details class="text-sm">
+                <summary class="min-h-[44px] w-fit cursor-pointer rounded-md py-3 pr-2 font-medium text-[#0F5C6E] dark:text-teal-400">
+                  Reading details
+                </summary>
+                <div class="space-y-2 pt-2 text-slate-700 dark:text-slate-300">
+                  <p class="break-words">
+                    <span class="capitalize">{row.reading.period}</span>
+                    · {row.reading.arm === 'left' ? 'Left' : 'Right'} arm
+                    · {row.reading.posture}
+                    · {row.reading.afterMedication ? 'After medication' : 'Before dose'}
+                  </p>
+                  <p>
+                    <TermTip term="PP" /> {row.pp} · <TermTip term="MAP" /> {row.map} <TermTip term="mmHg" />
+                  </p>
+                  {#if row.symptomsList.length > 0}
+                    <p><strong>Symptoms</strong> {row.symptomsList.join(', ')}</p>
+                  {/if}
+                  {#if row.reading.notes}
+                    <p class="whitespace-pre-wrap break-words"><strong>Notes</strong> {row.reading.notes}</p>
+                  {/if}
+                </div>
+              </details>
+              <div class={confirmingDeleteId === row.reading.id ? 'flex justify-end' : 'absolute right-0 top-0'}>
+                {@render readingActions(row.reading)}
+              </div>
+            </div>
+          </li>
+        {/each}
+      </ul>
+
+      <div class="hidden overflow-x-auto lg:block">
         <table class="w-full text-left border-collapse">
           <thead>
             <tr class="border-b border-slate-200 dark:border-slate-800 bg-[#F7F9FA] dark:bg-[#0D151C] text-xs font-semibold text-slate-600 dark:text-slate-400">
@@ -772,43 +845,7 @@
                   {/if}
                 </td>
                 <td class="py-4 px-4 sm:px-6 text-right whitespace-nowrap">
-                  {#if confirmingDeleteId === row.reading.id}
-                    <div class="inline-flex items-center gap-2">
-                      <button
-                        type="button"
-                        onclick={() => handleConfirmDelete(row.reading.id)}
-                        class="min-h-[36px] px-3 text-xs font-semibold text-white bg-[#B91C1C] hover:bg-[#991B1B] rounded-md cursor-pointer"
-                      >
-                        Delete
-                      </button>
-                      <button
-                        type="button"
-                        onclick={() => (confirmingDeleteId = null)}
-                        class="min-h-[36px] px-2.5 text-xs font-medium text-slate-600 dark:text-slate-400 hover:text-[#111C22] dark:hover:text-white cursor-pointer"
-                      >
-                        Cancel
-                      </button>
-                    </div>
-                  {:else}
-                    <div class="inline-flex items-center gap-1">
-                      <button
-                        type="button"
-                        onclick={() => onOpenLogModal(row.reading)}
-                        aria-label="Edit reading"
-                        class="min-h-[40px] min-w-[40px] inline-flex items-center justify-center text-slate-500 dark:text-slate-400 hover:text-[#0F5C6E] dark:hover:text-teal-400 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-lg transition-colors cursor-pointer"
-                      >
-                        <Icon name="edit" size={16} />
-                      </button>
-                      <button
-                        type="button"
-                        onclick={() => (confirmingDeleteId = row.reading.id)}
-                        aria-label="Delete reading"
-                        class="min-h-[40px] min-w-[40px] inline-flex items-center justify-center text-slate-500 dark:text-slate-400 hover:text-[#B91C1C] dark:hover:text-red-400 hover:bg-red-50 dark:hover:bg-red-950/40 rounded-lg transition-colors cursor-pointer"
-                      >
-                        <Icon name="trash" size={16} />
-                      </button>
-                    </div>
-                  {/if}
+                  {@render readingActions(row.reading)}
                 </td>
               </tr>
             {/each}
