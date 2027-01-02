@@ -16,6 +16,8 @@
   import Icon from './Icon.svelte';
   import TermTip from './TermTip.svelte';
 
+  type ScheduleTarget = 'add' | 'edit' | 'change';
+
   interface Props {
     medications: Medication[];
     medicationChanges: MedicationChange[];
@@ -104,6 +106,16 @@
     }))
   );
 
+  async function removeMedication(id: string) {
+    if (isSaving) return;
+    try {
+      await onDeleteMedication(id);
+      confirmingDeleteMedId = null;
+    } catch {
+      // The app displays the failure. Leave the confirmation open for retry.
+    }
+  }
+
   function openAddModal() {
     newName = '';
     newDosage = '';
@@ -149,7 +161,7 @@
     }
   }
 
-  function addTimeSlot(target: 'add' | 'edit' | 'change') {
+  function addTimeSlot(target: ScheduleTarget) {
     if (target === 'add' && newScheduleTimes.length < 4) {
       newScheduleTimes = [...newScheduleTimes, '20:00'];
     } else if (target === 'edit' && editScheduleTimes.length < 4) {
@@ -159,7 +171,7 @@
     }
   }
 
-  function removeTimeSlot(target: 'add' | 'edit' | 'change', idx: number) {
+  function removeTimeSlot(target: ScheduleTarget, idx: number) {
     if (target === 'add' && newScheduleTimes.length > 1) {
       newScheduleTimes = newScheduleTimes.filter((_, i) => i !== idx);
     } else if (target === 'edit' && editScheduleTimes.length > 1) {
@@ -169,7 +181,7 @@
     }
   }
 
-  function updateTimeSlot(target: 'add' | 'edit' | 'change', idx: number, value: string) {
+  function updateTimeSlot(target: ScheduleTarget, idx: number, value: string) {
     if (target === 'add') {
       newScheduleTimes = newScheduleTimes.map((t, i) => (i === idx ? value : t));
     } else if (target === 'edit') {
@@ -181,6 +193,7 @@
 
   async function submitAddMedication(e: SubmitEvent) {
     e.preventDefault();
+    if (isSaving) return;
     addError = '';
     if (!newName.trim() || !newDosage.trim()) {
       addError = 'Please enter both the medication name and dosage (for example, 10 mg).';
@@ -205,7 +218,7 @@
 
   async function submitEditMedication(e: SubmitEvent) {
     e.preventDefault();
-    if (!editingMed) return;
+    if (!editingMed || isSaving) return;
     editError = '';
     if (!editName.trim() || !editDosage.trim()) {
       editError = 'Please enter both the medication name and dosage.';
@@ -231,7 +244,7 @@
 
   async function submitMedicationChange(e: SubmitEvent) {
     e.preventDefault();
-    if (!changingMed) return;
+    if (!changingMed || isSaving) return;
     changeError = '';
 
     if (changeType !== 'stopped' && !changeNewDosage.trim()) {
@@ -257,15 +270,97 @@
 
 <svelte:window onkeydown={handleKeydown} />
 
+{#snippet medicationActions(med: Medication)}
+  <div class="flex min-w-0 max-w-full flex-col gap-2.5">
+    <div class="flex flex-wrap gap-2">
+      <button
+        type="button"
+        onclick={() => openEditModal(med)}
+        class="inline-flex min-h-[44px] items-center gap-1.5 rounded-lg border border-slate-300 px-3 text-sm font-semibold hover:bg-slate-50 dark:border-slate-700 dark:hover:bg-slate-800"
+      >
+        <Icon name="edit" size={16} />
+        Edit Details
+      </button>
+      {#if med.status === 'active'}
+        <button
+          type="button"
+          onclick={() => openChangeModal(med)}
+          class="inline-flex min-h-[44px] items-center gap-1.5 rounded-lg border border-[#0F5C6E]/30 px-3 text-sm font-semibold text-[#0F5C6E] hover:bg-slate-50 dark:border-teal-500/40 dark:text-teal-400 dark:hover:bg-slate-800"
+        >
+          <Icon name="refresh" size={16} />
+          Record Change
+        </button>
+      {/if}
+      <button
+        type="button"
+        onclick={() => (confirmingDeleteMedId = med.id)}
+        aria-expanded={confirmingDeleteMedId === med.id}
+        class="inline-flex min-h-[44px] items-center gap-1.5 rounded-lg px-3 text-sm font-medium text-slate-600 hover:bg-red-50 hover:text-red-700 dark:text-slate-400 dark:hover:bg-red-950/40 dark:hover:text-red-400"
+      >
+        <Icon name="trash" size={16} />
+        Remove
+      </button>
+    </div>
+    {#if confirmingDeleteMedId === med.id}
+      <div class="space-y-2 rounded-lg border border-red-200 bg-red-50 p-3 dark:border-red-900 dark:bg-red-950/30" role="group" aria-label="Confirm medication removal">
+        <p class="text-sm text-red-800 dark:text-red-300">
+          Remove {med.name} and its dose logs? Its entries in the change timeline will remain.
+        </p>
+        <div class="flex flex-wrap gap-2">
+          <button type="button" onclick={() => removeMedication(med.id)} disabled={isSaving} class="min-h-[44px] rounded-lg bg-red-700 px-3 text-sm font-semibold text-white hover:bg-red-800 disabled:opacity-60">
+            Remove Medication
+          </button>
+          <button type="button" onclick={() => (confirmingDeleteMedId = null)} disabled={isSaving} class="min-h-[44px] rounded-lg px-3 text-sm font-medium disabled:opacity-60">
+            Cancel
+          </button>
+        </div>
+      </div>
+    {/if}
+  </div>
+{/snippet}
+
+{#snippet doseTimes(target: ScheduleTarget, times: string[])}
+  <fieldset class="min-w-0 space-y-2">
+    <legend class="text-sm font-semibold text-[#111C22] dark:text-slate-100">Dose times</legend>
+    {#each times as time, idx}
+      <div class="flex flex-wrap items-center gap-2">
+        <input
+          type="time"
+          value={time}
+          aria-label={`Dose time ${idx + 1}`}
+          oninput={(event) => updateTimeSlot(target, idx, event.currentTarget.value)}
+          class="min-h-[44px] w-full min-w-0 basis-32 grow rounded-lg border border-slate-300 bg-white px-3 font-mono text-[15px] dark:border-slate-700 dark:bg-[#0B1217]"
+        />
+        {#if times.length > 1}
+          <button
+            type="button"
+            onclick={() => removeTimeSlot(target, idx)}
+            aria-label={`Remove dose time ${idx + 1}`}
+            class="min-h-[44px] rounded-lg px-2 text-sm text-slate-600 hover:text-red-700 dark:text-slate-400 dark:hover:text-red-400"
+          >
+            Remove
+          </button>
+        {/if}
+      </div>
+    {/each}
+    {#if times.length < 4}
+      <button type="button" onclick={() => addTimeSlot(target)} class="inline-flex min-h-[44px] items-center gap-1.5 rounded-lg px-2 text-sm font-semibold text-[#0F5C6E] hover:underline dark:text-teal-400">
+        <Icon name="plus" size={15} />
+        Add dose time
+      </button>
+    {/if}
+  </fieldset>
+{/snippet}
+
 <div class="space-y-8">
   <!-- Header -->
   <section class="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
     <div>
       <h1 class="text-2xl sm:text-3xl font-bold text-[#111C22] dark:text-slate-100 tracking-tight">
-        Heart Medications &amp; Dosage History
+        Medications
       </h1>
       <p class="text-[15px] text-slate-600 dark:text-slate-400 mt-1">
-        Keep daily reminders accurate and record every prescription adjustment so trends show how the body responds.
+        Manage reminders and review changes to your prescriptions.
       </p>
     </div>
 
@@ -310,7 +405,7 @@
     {:else}
       <ul class="divide-y divide-slate-200 dark:divide-slate-800">
         {#each activeMeds as med (med.id)}
-          <li class="p-6 flex flex-col lg:flex-row lg:items-center justify-between gap-5">
+          <li class="p-4 sm:p-6 flex flex-col xl:flex-row xl:items-start justify-between gap-5">
             <div class="space-y-1.5 min-w-0">
               <div class="flex flex-wrap items-baseline gap-x-3 gap-y-1">
                 <h3 class="text-xl font-bold text-[#111C22] dark:text-white">{med.name}</h3>
@@ -323,7 +418,7 @@
               </div>
 
               <p class="text-[15px] text-slate-700 dark:text-slate-300">
-                Daily reminder:
+                Dose times:
                 <strong class="font-mono tabular-nums text-[#111C22] dark:text-white">
                   {med.scheduleTimes.map(formatTime12h).join(' & ')}
                 </strong>
@@ -340,56 +435,7 @@
               {/if}
             </div>
 
-            <div class="flex flex-wrap items-center gap-2.5 shrink-0">
-              <button
-                type="button"
-                onclick={() => openEditModal(med)}
-                class="min-h-[44px] px-4 py-2 bg-white dark:bg-[#16222D] hover:bg-slate-50 dark:hover:bg-slate-800 text-[#111C22] dark:text-slate-100 border border-slate-300 dark:border-slate-700 text-sm font-semibold rounded-lg transition-colors flex items-center gap-2 whitespace-nowrap cursor-pointer"
-              >
-                <Icon name="edit" size={16} />
-                <span>Edit</span>
-              </button>
-
-              <button
-                type="button"
-                onclick={() => openChangeModal(med)}
-                class="min-h-[44px] px-4 py-2 bg-[#F7F9FA] dark:bg-[#0B1217] hover:bg-slate-100 dark:hover:bg-slate-800 text-[#0F5C6E] dark:text-teal-400 border border-[#0F5C6E]/30 dark:border-teal-500/40 text-sm font-semibold rounded-lg transition-colors flex items-center gap-2 whitespace-nowrap cursor-pointer"
-              >
-                <Icon name="refresh" size={16} />
-                <span>Record Dosage Change</span>
-              </button>
-
-              {#if confirmingDeleteMedId === med.id}
-                <div class="inline-flex items-center gap-2">
-                  <button
-                    type="button"
-                    onclick={async () => {
-                      await onDeleteMedication(med.id);
-                      confirmingDeleteMedId = null;
-                    }}
-                    class="min-h-[40px] px-3 text-xs font-semibold text-white bg-[#B91C1C] hover:bg-[#991B1B] rounded-lg cursor-pointer"
-                  >
-                    Remove
-                  </button>
-                  <button
-                    type="button"
-                    onclick={() => (confirmingDeleteMedId = null)}
-                    class="min-h-[40px] px-2 text-xs font-medium text-slate-600 dark:text-slate-400 cursor-pointer"
-                  >
-                    Cancel
-                  </button>
-                </div>
-              {:else}
-                <button
-                  type="button"
-                  onclick={() => (confirmingDeleteMedId = med.id)}
-                  aria-label="Remove medication"
-                  class="min-h-[44px] min-w-[44px] inline-flex items-center justify-center text-slate-400 hover:text-[#B91C1C] dark:hover:text-red-400 hover:bg-red-50 dark:hover:bg-red-950/40 rounded-lg transition-colors cursor-pointer"
-                >
-                  <Icon name="trash" size={17} />
-                </button>
-              {/if}
-            </div>
+            {@render medicationActions(med)}
           </li>
         {/each}
       </ul>
@@ -403,7 +449,7 @@
       class="bg-white dark:bg-[#111B24] border border-slate-200 dark:border-slate-800 rounded-xl p-6"
     >
       <h2 class="text-base font-bold text-slate-700 dark:text-slate-200 pb-3 border-b border-slate-100 dark:border-slate-800">
-        Previous / Stopped Medications
+        Paused and stopped medications
       </h2>
       <ul class="divide-y divide-slate-100 dark:divide-slate-800">
         {#each inactiveMeds as med (med.id)}
@@ -414,23 +460,7 @@
               <span class="text-slate-400 mx-1.5" aria-hidden="true">·</span>
               <span class="capitalize text-slate-500 dark:text-slate-400">{med.status}</span>
             </div>
-            <div class="flex items-center gap-3">
-              <button
-                type="button"
-                onclick={() => openEditModal(med)}
-                class="min-h-[36px] px-3 text-xs font-semibold text-[#0F5C6E] dark:text-teal-400 hover:underline inline-flex items-center gap-1.5 cursor-pointer"
-              >
-                <Icon name="edit" size={14} />
-                <span>Edit / Resume</span>
-              </button>
-              <button
-                type="button"
-                onclick={() => onDeleteMedication(med.id)}
-                class="text-xs font-medium text-slate-500 dark:text-slate-400 hover:text-[#B91C1C] dark:hover:text-red-400 cursor-pointer"
-              >
-                Remove from list
-              </button>
-            </div>
+            {@render medicationActions(med)}
           </li>
         {/each}
       </ul>
@@ -455,7 +485,7 @@
           No medication changes recorded yet
         </p>
         <p class="text-sm text-slate-500 dark:text-slate-400 mt-1">
-          When a doctor adjusts a dose or switches a pill, tap "Record Dosage Change" above to log it.
+          Choose Record Change on an active medication to log a prescription change here.
         </p>
       </div>
     {:else}
@@ -544,10 +574,10 @@
       onclick={() => (showAddModal = false)}
       class="modal-backdrop fixed inset-0 bg-slate-950/60 backdrop-blur-xs cursor-default"
     ></button>
-    <div class="modal-panel relative z-10 bg-white dark:bg-[#111B24] w-full sm:max-w-lg rounded-t-2xl sm:rounded-2xl border border-slate-200 dark:border-slate-800 shadow-2xl max-h-[92vh] flex flex-col overflow-hidden">
+    <div class="modal-panel relative z-10 bg-white dark:bg-[#111B24] w-full sm:max-w-lg rounded-t-2xl sm:rounded-2xl border border-slate-200 dark:border-slate-800 shadow-2xl max-h-[92dvh] flex flex-col overflow-hidden">
       <div class="px-6 py-5 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between">
         <h2 id="add-med-title" class="text-xl font-bold text-[#111C22] dark:text-slate-100">
-          Add Heart Medication
+          Add Medication
         </h2>
         <button
           type="button"
@@ -559,7 +589,7 @@
         </button>
       </div>
 
-      <form id="add-med-form" onsubmit={submitAddMedication} class="p-6 overflow-y-auto space-y-4">
+      <form id="add-med-form" onsubmit={submitAddMedication} class="min-h-0 overflow-y-auto overscroll-contain space-y-4 p-4 sm:p-6">
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <div>
             <label for="med-name" class="block text-sm font-semibold text-[#111C22] dark:text-slate-100 mb-1.5">
@@ -604,7 +634,7 @@
           </div>
           <div>
             <label for="med-prescriber" class="block text-sm font-semibold text-[#111C22] dark:text-slate-100 mb-1.5">
-              Prescribing Doctor
+              Prescribing Doctor (optional)
             </label>
             <input
               id="med-prescriber"
@@ -616,45 +646,11 @@
           </div>
         </div>
 
-        <div>
-          <div class="flex items-center justify-between mb-1.5">
-            <span class="text-sm font-semibold text-[#111C22] dark:text-slate-100">Daily Reminder Time(s)</span>
-            {#if newScheduleTimes.length < 4}
-              <button
-                type="button"
-                onclick={() => addTimeSlot('add')}
-                class="text-xs font-semibold text-[#0F5C6E] dark:text-teal-400 hover:underline cursor-pointer"
-              >
-                + Add another dose time
-              </button>
-            {/if}
-          </div>
-          <div class="space-y-2">
-            {#each newScheduleTimes as time, idx}
-              <div class="flex items-center gap-2">
-                <input
-                  type="time"
-                  value={time}
-                  oninput={(e) => updateTimeSlot('add', idx, e.currentTarget.value)}
-                  class="flex-1 min-h-[44px] px-3.5 bg-white dark:bg-[#0B1217] border border-slate-300 dark:border-slate-700 rounded-lg text-[15px] font-mono text-[#111C22] dark:text-slate-100 focus:outline-none focus:border-[#0F5C6E] dark:focus:border-teal-400"
-                />
-                {#if newScheduleTimes.length > 1}
-                  <button
-                    type="button"
-                    onclick={() => removeTimeSlot('add', idx)}
-                    class="min-h-[44px] px-3 text-sm text-slate-500 hover:text-[#B91C1C] dark:hover:text-red-400 cursor-pointer"
-                  >
-                    Remove
-                  </button>
-                {/if}
-              </div>
-            {/each}
-          </div>
-        </div>
+        {@render doseTimes('add', newScheduleTimes)}
 
         <div>
           <label for="med-instructions" class="block text-sm font-semibold text-[#111C22] dark:text-slate-100 mb-1.5">
-            Simple Instructions
+            Instructions (optional)
           </label>
           <input
             id="med-instructions"
@@ -683,7 +679,7 @@
         {/if}
       </form>
 
-      <div class="px-6 py-4 border-t border-slate-200 dark:border-slate-800 bg-[#F7F9FA] dark:bg-[#0D151C] flex justify-end gap-3">
+      <div class="px-4 py-4 sm:px-6 border-t border-slate-200 dark:border-slate-800 bg-[#F7F9FA] dark:bg-[#0D151C] flex flex-wrap justify-end gap-3">
         <button
           type="button"
           onclick={() => (showAddModal = false)}
@@ -719,14 +715,17 @@
       onclick={() => (changingMed = null)}
       class="modal-backdrop fixed inset-0 bg-slate-950/60 backdrop-blur-xs cursor-default"
     ></button>
-    <div class="modal-panel relative z-10 bg-white dark:bg-[#111B24] w-full sm:max-w-lg rounded-t-2xl sm:rounded-2xl border border-slate-200 dark:border-slate-800 shadow-2xl max-h-[92vh] flex flex-col overflow-hidden">
+    <div class="modal-panel relative z-10 bg-white dark:bg-[#111B24] w-full sm:max-w-lg rounded-t-2xl sm:rounded-2xl border border-slate-200 dark:border-slate-800 shadow-2xl max-h-[92dvh] flex flex-col overflow-hidden">
       <div class="px-6 py-5 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between">
         <div>
           <h2 id="record-change-title" class="text-xl font-bold text-[#111C22] dark:text-slate-100">
             Record Medication Change
           </h2>
           <p class="text-sm text-slate-500 dark:text-slate-400 mt-0.5">
-            Current: <strong class="text-[#111C22] dark:text-white">{changingMed.name} {changingMed.dosage}</strong>
+            Current prescription: <strong class="text-[#111C22] dark:text-white">{changingMed.name} {changingMed.dosage}</strong>
+          </p>
+          <p class="text-sm text-slate-500 dark:text-slate-400 mt-0.5">
+            Updates the medication and adds a dated entry to the timeline.
           </p>
         </div>
         <button
@@ -739,7 +738,7 @@
         </button>
       </div>
 
-      <form id="record-change-form" onsubmit={submitMedicationChange} class="p-6 overflow-y-auto space-y-4">
+      <form id="record-change-form" onsubmit={submitMedicationChange} class="min-h-0 overflow-y-auto overscroll-contain space-y-4 p-4 sm:p-6">
         <div>
           <label for="chg-type" class="block text-sm font-semibold text-[#111C22] dark:text-slate-100 mb-1.5">
             What Changed?
@@ -805,41 +804,7 @@
         {/if}
 
         {#if changeType !== 'stopped'}
-          <div>
-            <div class="flex items-center justify-between mb-1.5">
-              <span class="text-sm font-semibold text-[#111C22] dark:text-slate-100">Updated Schedule Time(s)</span>
-              {#if changeScheduleTimes.length < 4}
-                <button
-                  type="button"
-                  onclick={() => addTimeSlot('change')}
-                  class="text-xs font-semibold text-[#0F5C6E] dark:text-teal-400 hover:underline cursor-pointer"
-                >
-                  + Add time
-                </button>
-              {/if}
-            </div>
-            <div class="space-y-2">
-              {#each changeScheduleTimes as time, idx}
-                <div class="flex items-center gap-2">
-                  <input
-                    type="time"
-                    value={time}
-                    oninput={(e) => updateTimeSlot('change', idx, e.currentTarget.value)}
-                    class="flex-1 min-h-[44px] px-3.5 bg-white dark:bg-[#0B1217] border border-slate-300 dark:border-slate-700 rounded-lg text-[15px] font-mono text-[#111C22] dark:text-slate-100 focus:outline-none focus:border-[#0F5C6E] dark:focus:border-teal-400"
-                  />
-                  {#if changeScheduleTimes.length > 1}
-                    <button
-                      type="button"
-                      onclick={() => removeTimeSlot('change', idx)}
-                      class="min-h-[44px] px-3 text-sm text-slate-500 hover:text-[#B91C1C] dark:hover:text-red-400 cursor-pointer"
-                    >
-                      Remove
-                    </button>
-                  {/if}
-                </div>
-              {/each}
-            </div>
-          </div>
+          {@render doseTimes('change', changeScheduleTimes)}
         {/if}
 
         <div>
@@ -860,7 +825,7 @@
         {/if}
       </form>
 
-      <div class="px-6 py-4 border-t border-slate-200 dark:border-slate-800 bg-[#F7F9FA] dark:bg-[#0D151C] flex justify-end gap-3">
+      <div class="px-4 py-4 sm:px-6 border-t border-slate-200 dark:border-slate-800 bg-[#F7F9FA] dark:bg-[#0D151C] flex flex-wrap justify-end gap-3">
         <button
           type="button"
           onclick={() => (changingMed = null)}
@@ -874,7 +839,7 @@
           disabled={isSaving}
           class="min-h-[44px] px-5 bg-[#0F5C6E] hover:bg-[#0B4654] dark:bg-teal-600 dark:hover:bg-teal-500 text-white rounded-lg text-sm font-semibold cursor-pointer disabled:opacity-60"
         >
-          {isSaving ? 'Recording...' : 'Save Change to History'}
+          {isSaving ? 'Recording...' : 'Record Change'}
         </button>
       </div>
     </div>
@@ -896,14 +861,14 @@
       onclick={() => (editingMed = null)}
       class="modal-backdrop fixed inset-0 bg-slate-950/60 backdrop-blur-xs cursor-default"
     ></button>
-    <div class="modal-panel relative z-10 bg-white dark:bg-[#111B24] w-full sm:max-w-lg rounded-t-2xl sm:rounded-2xl border border-slate-200 dark:border-slate-800 shadow-2xl max-h-[92vh] flex flex-col overflow-hidden">
+    <div class="modal-panel relative z-10 bg-white dark:bg-[#111B24] w-full sm:max-w-lg rounded-t-2xl sm:rounded-2xl border border-slate-200 dark:border-slate-800 shadow-2xl max-h-[92dvh] flex flex-col overflow-hidden">
       <div class="px-6 py-5 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between gap-4">
         <div>
           <h2 id="edit-med-title" class="text-xl font-bold text-[#111C22] dark:text-slate-100">
             Edit Medication Details
           </h2>
           <p class="text-sm text-slate-500 dark:text-slate-400 mt-0.5">
-            Update details, reminder times, or status. Use "Record Dosage Change" to log a doctor adjustment on trend charts.
+            Update the current details. To add a dated timeline entry, use Record Change.
           </p>
         </div>
         <button
@@ -916,7 +881,7 @@
         </button>
       </div>
 
-      <form id="edit-med-form" onsubmit={submitEditMedication} class="p-6 overflow-y-auto space-y-4">
+      <form id="edit-med-form" onsubmit={submitEditMedication} class="min-h-0 overflow-y-auto overscroll-contain space-y-4 p-4 sm:p-6">
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <div>
             <label for="edit-med-name" class="block text-sm font-semibold text-[#111C22] dark:text-slate-100 mb-1.5">
@@ -944,6 +909,50 @@
               class="w-full min-h-[46px] px-3.5 bg-white dark:bg-[#0B1217] border border-slate-300 dark:border-slate-700 rounded-lg text-[15px] text-[#111C22] dark:text-slate-100 focus:outline-none focus:border-[#0F5C6E] dark:focus:border-teal-400"
             />
           </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div>
+            <label for="edit-med-start" class="block text-sm font-semibold text-[#111C22] dark:text-slate-100 mb-1.5">
+              Start Date
+            </label>
+            <input
+              id="edit-med-start"
+              type="date"
+              required
+              bind:value={editStartDate}
+              class="w-full min-h-[46px] px-3.5 bg-white dark:bg-[#0B1217] border border-slate-300 dark:border-slate-700 rounded-lg text-[15px] font-mono text-[#111C22] dark:text-slate-100 focus:outline-none focus:border-[#0F5C6E] dark:focus:border-teal-400"
+            />
+          </div>
+          <div>
+            <label for="edit-med-prescriber" class="block text-sm font-semibold text-[#111C22] dark:text-slate-100 mb-1.5">
+              Prescribing Doctor (optional)
+            </label>
+            <input
+              id="edit-med-prescriber"
+              type="text"
+              maxlength="100"
+              bind:value={editPrescriber}
+              placeholder="e.g., Dr. Elena Vance"
+              class="w-full min-h-[46px] px-3.5 bg-white dark:bg-[#0B1217] border border-slate-300 dark:border-slate-700 rounded-lg text-[15px] text-[#111C22] dark:text-slate-100 focus:outline-none focus:border-[#0F5C6E] dark:focus:border-teal-400"
+            />
+          </div>
+        </div>
+
+        {@render doseTimes('edit', editScheduleTimes)}
+
+        <div>
+          <label for="edit-med-instructions" class="block text-sm font-semibold text-[#111C22] dark:text-slate-100 mb-1.5">
+            Instructions (optional)
+          </label>
+          <input
+            id="edit-med-instructions"
+            type="text"
+            maxlength="240"
+            bind:value={editInstructions}
+            placeholder="e.g., Take 1 tablet with water after breakfast"
+            class="w-full min-h-[46px] px-3.5 bg-white dark:bg-[#0B1217] border border-slate-300 dark:border-slate-700 rounded-lg text-[15px] text-[#111C22] dark:text-slate-100 focus:outline-none focus:border-[#0F5C6E] dark:focus:border-teal-400"
+          />
         </div>
 
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -976,90 +985,12 @@
           </div>
         </div>
 
-        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-          <div>
-            <label for="edit-med-start" class="block text-sm font-semibold text-[#111C22] dark:text-slate-100 mb-1.5">
-              Start Date
-            </label>
-            <input
-              id="edit-med-start"
-              type="date"
-              required
-              bind:value={editStartDate}
-              class="w-full min-h-[46px] px-3.5 bg-white dark:bg-[#0B1217] border border-slate-300 dark:border-slate-700 rounded-lg text-[15px] font-mono text-[#111C22] dark:text-slate-100 focus:outline-none focus:border-[#0F5C6E] dark:focus:border-teal-400"
-            />
-          </div>
-          <div>
-            <label for="edit-med-prescriber" class="block text-sm font-semibold text-[#111C22] dark:text-slate-100 mb-1.5">
-              Prescribing Doctor
-            </label>
-            <input
-              id="edit-med-prescriber"
-              type="text"
-              maxlength="100"
-              bind:value={editPrescriber}
-              placeholder="e.g., Dr. Elena Vance"
-              class="w-full min-h-[46px] px-3.5 bg-white dark:bg-[#0B1217] border border-slate-300 dark:border-slate-700 rounded-lg text-[15px] text-[#111C22] dark:text-slate-100 focus:outline-none focus:border-[#0F5C6E] dark:focus:border-teal-400"
-            />
-          </div>
-        </div>
-
-        <div>
-          <div class="flex items-center justify-between mb-1.5">
-            <span class="text-sm font-semibold text-[#111C22] dark:text-slate-100">Daily Reminder Time(s)</span>
-            {#if editScheduleTimes.length < 4}
-              <button
-                type="button"
-                onclick={() => addTimeSlot('edit')}
-                class="text-xs font-semibold text-[#0F5C6E] dark:text-teal-400 hover:underline cursor-pointer"
-              >
-                + Add another dose time
-              </button>
-            {/if}
-          </div>
-          <div class="space-y-2">
-            {#each editScheduleTimes as time, idx}
-              <div class="flex items-center gap-2">
-                <input
-                  type="time"
-                  value={time}
-                  oninput={(e) => updateTimeSlot('edit', idx, e.currentTarget.value)}
-                  class="flex-1 min-h-[44px] px-3.5 bg-white dark:bg-[#0B1217] border border-slate-300 dark:border-slate-700 rounded-lg text-[15px] font-mono text-[#111C22] dark:text-slate-100 focus:outline-none focus:border-[#0F5C6E] dark:focus:border-teal-400"
-                />
-                {#if editScheduleTimes.length > 1}
-                  <button
-                    type="button"
-                    onclick={() => removeTimeSlot('edit', idx)}
-                    class="min-h-[44px] px-3 text-sm text-slate-500 hover:text-[#B91C1C] dark:hover:text-red-400 cursor-pointer"
-                  >
-                    Remove
-                  </button>
-                {/if}
-              </div>
-            {/each}
-          </div>
-        </div>
-
-        <div>
-          <label for="edit-med-instructions" class="block text-sm font-semibold text-[#111C22] dark:text-slate-100 mb-1.5">
-            Simple Instructions
-          </label>
-          <input
-            id="edit-med-instructions"
-            type="text"
-            maxlength="240"
-            bind:value={editInstructions}
-            placeholder="e.g., Take 1 tablet with water after breakfast"
-            class="w-full min-h-[46px] px-3.5 bg-white dark:bg-[#0B1217] border border-slate-300 dark:border-slate-700 rounded-lg text-[15px] text-[#111C22] dark:text-slate-100 focus:outline-none focus:border-[#0F5C6E] dark:focus:border-teal-400"
-          />
-        </div>
-
         {#if editError}
           <p class="text-sm font-medium text-[#B91C1C] dark:text-red-400" role="alert">{editError}</p>
         {/if}
       </form>
 
-      <div class="px-6 py-4 border-t border-slate-200 dark:border-slate-800 bg-[#F7F9FA] dark:bg-[#0D151C] flex justify-end gap-3">
+      <div class="px-4 py-4 sm:px-6 border-t border-slate-200 dark:border-slate-800 bg-[#F7F9FA] dark:bg-[#0D151C] flex flex-wrap justify-end gap-3">
         <button
           type="button"
           onclick={() => (editingMed = null)}
@@ -1073,7 +1004,7 @@
           disabled={isSaving}
           class="min-h-[44px] px-5 bg-[#0F5C6E] hover:bg-[#0B4654] dark:bg-teal-600 dark:hover:bg-teal-500 text-white rounded-lg text-sm font-semibold cursor-pointer disabled:opacity-60"
         >
-          {isSaving ? 'Saving...' : 'Save Changes'}
+          {isSaving ? 'Saving...' : 'Save Details'}
         </button>
       </div>
     </div>
