@@ -49,6 +49,7 @@
   let periodFilter = $state<'all' | 'morning' | 'afternoon' | 'evening'>('all');
   let confirmingDeleteId = $state<string | null>(null);
   let togglingDoseKey = $state<string | null>(null);
+  let failedDoseKey = $state<string | null>(null);
   let visibleRowCount = $state(25);
   let dismissedSampleNotice = $state(false);
 
@@ -101,6 +102,7 @@
     medication: Medication;
     scheduledTime: string;
     takenLog: MedicationDoseLog | undefined;
+    action: string;
     isTaken: boolean;
     isDueOrOverdue: boolean;
   }
@@ -118,10 +120,11 @@
         const schedDate = new Date(now.getTime());
         schedDate.setHours(h, m, 0, 0);
         items.push({
-          key: `${med.id}-${time}`,
+          key: `${todayKey}-${med.id}-${time}`,
           medication: med,
           scheduledTime: time,
           takenLog,
+          action: takenLog ? 'Undo taken' : 'Mark taken',
           isTaken: Boolean(takenLog),
           isDueOrOverdue: !takenLog && now >= schedDate,
         });
@@ -131,7 +134,8 @@
     return items.sort((a, b) => a.scheduledTime.localeCompare(b.scheduledTime));
   });
 
-  let overdueDoses = $derived(todayDoses.filter((d) => d.isDueOrOverdue));
+  let dueCount = $derived(todayDoses.filter((dose) => dose.isDueOrOverdue).length);
+  let nextDose = $derived(todayDoses.find((dose) => !dose.isTaken && !dose.isDueOrOverdue));
   let takenCountToday = $derived(todayDoses.filter((d) => d.isTaken).length);
   let todayProgressPct = $derived(
     todayDoses.length > 0 ? Math.round((takenCountToday / todayDoses.length) * 100) : 0
@@ -191,9 +195,14 @@
   }
 
   async function handleToggleDoseClick(item: TodayDoseItem) {
+    if (togglingDoseKey !== null) return;
+
     togglingDoseKey = item.key;
+    if (failedDoseKey === item.key) failedDoseKey = null;
     try {
       await onToggleDose(item.medication.id, todayKey, item.scheduledTime);
+    } catch {
+      failedDoseKey = item.key;
     } finally {
       togglingDoseKey = null;
     }
@@ -291,196 +300,103 @@
     </section>
   {/if}
 
-  <!-- Overdue medication reminder (shown when a scheduled dose time has passed) -->
-  {#if overdueDoses.length > 0}
-    <section
-      class="bg-[#FFFBEB] dark:bg-amber-950/35 border border-[#FDE68A] dark:border-amber-800/70 rounded-xl p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4"
-      role="status"
-    >
-      <div class="flex items-start gap-3">
-        <div class="mt-0.5 text-[#B45309] dark:text-amber-400 shrink-0">
-          <Icon name="clock" size={22} />
-        </div>
-        <div>
-          <h2 class="text-base font-bold text-[#92400E] dark:text-amber-300">
-            Medication Reminder · {overdueDoses.length}
-            {overdueDoses.length === 1 ? 'dose due' : 'doses due'}
-          </h2>
-          <p class="text-[15px] text-[#78350F] dark:text-amber-200/90 mt-0.5">
-            {overdueDoses
-              .map((d) => `${d.medication.name} ${d.medication.dosage} (${formatTime12h(d.scheduledTime)})`)
-              .join(' · ')}
-          </p>
-        </div>
-      </div>
-
-      {#if overdueDoses.length === 1}
-        <button
-          type="button"
-          onclick={() => handleToggleDoseClick(overdueDoses[0])}
-          disabled={togglingDoseKey !== null}
-          class="min-h-[44px] px-5 py-2.5 bg-[#B45309] hover:bg-[#92400E] dark:bg-amber-600 dark:hover:bg-amber-500 text-white text-sm font-semibold rounded-lg transition-colors whitespace-nowrap shrink-0 cursor-pointer"
-        >
-          Mark {overdueDoses[0].medication.name} Taken
-        </button>
-      {/if}
-    </section>
+  {#if dueCount > 0 || nextDose}
+    <div class="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-2 rounded-xl border px-4 py-3 text-sm {dueCount > 0
+      ? 'border-amber-200 bg-amber-50 text-[#78350F] dark:border-amber-800 dark:bg-amber-950/35 dark:text-amber-200'
+      : 'border-slate-200 bg-white text-slate-700 dark:border-slate-800 dark:bg-[#111B24] dark:text-slate-300'}">
+      <p class="min-w-0 wrap-anywhere" role="status">
+        {#if dueCount > 0}
+          <strong>{dueCount} {dueCount === 1 ? 'dose' : 'doses'} due</strong>
+        {/if}
+        {#if nextDose}
+          {#if dueCount > 0}<span aria-hidden="true"> · </span>{/if}
+          Next at {formatTime12h(nextDose.scheduledTime)}: {nextDose.medication.name} {nextDose.medication.dosage}
+        {/if}
+      </p>
+      <a href="#today-doses" class="inline-flex min-h-[44px] items-center font-semibold underline underline-offset-4">
+        View doses
+      </a>
+    </div>
   {/if}
 
-  <!-- Primary 2-Column Workspace: Latest Reading first on mobile, side-by-side on desktop -->
+  <!-- Latest reading and daily medication checklist -->
   <section class="grid grid-cols-1 lg:grid-cols-12 gap-4 sm:gap-6 items-stretch">
-    <!-- Left 7 Cols (Desktop) / Second (Mobile): Today's Medication Checklist -->
     <div
       {@attach sentinelReactive()}
-      class="order-2 lg:order-1 lg:col-span-7 bg-white dark:bg-[#111B24] border border-slate-200 dark:border-slate-800 rounded-xl min-w-0 p-4 sm:p-6 flex flex-col"
+      class="lg:col-span-5 bg-white dark:bg-[#111B24] border border-slate-200 dark:border-slate-800 rounded-xl min-w-0 p-4 sm:p-6 flex flex-col"
     >
-      <div class="pb-4 border-b border-slate-100 dark:border-slate-800 space-y-3">
-        <div class="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-2">
-          <div>
-            <h2 class="text-lg font-bold text-[#111C22] dark:text-slate-100">Today's Heart Medications</h2>
-            <p class="text-sm text-slate-500 dark:text-slate-400 mt-0.5 font-mono tabular-nums">
-              {takenCountToday} of {todayDoses.length} doses taken today
-              {#if adherence14.scheduled > 0}
-                <span class="mx-1.5" aria-hidden="true">·</span>
-                {adherence14.percentage}% adherence (14 days)
-              {/if}
-            </p>
-          </div>
-          <button
-            type="button"
-            onclick={() => onNavigate('medications')}
-            class="text-sm font-medium text-[#0F5C6E] dark:text-teal-400 hover:underline whitespace-nowrap shrink-0 cursor-pointer"
-          >
-            Manage &amp; Changes
-          </button>
+      <div class="flex flex-wrap items-center justify-between gap-x-4 gap-y-1">
+        <div>
+          <h2 class="text-lg font-bold text-[#111C22] dark:text-slate-100">Latest Reading</h2>
+          {#if latestReading}
+            <time datetime={latestReading.timestamp} class="text-sm text-slate-600 dark:text-slate-400">
+              {formatDisplayDate(latestReading.timestamp)} · {formatTime12h(latestReading.timestamp)}
+            </time>
+          {/if}
         </div>
-
-        {#if todayDoses.length > 0}
-          <div
-            class="h-1.5 w-full rounded-full bg-slate-100 dark:bg-slate-800 overflow-hidden"
-            role="progressbar"
-            aria-valuenow={todayProgressPct}
-            aria-valuemin={0}
-            aria-valuemax={100}
-            aria-label="Daily medication progress"
-          >
-            <div
-              class="h-full rounded-full transition-all duration-300 {todayProgressPct === 100
-                ? 'bg-[#15803D] dark:bg-emerald-400'
-                : 'bg-[#0F5C6E] dark:bg-teal-400'}"
-              style="width: {todayProgressPct}%"
-            ></div>
-          </div>
-        {/if}
-      </div>
-
-      {#if todayDoses.length === 0}
-        <div class="py-10 text-center flex-1 flex flex-col items-center justify-center">
-          <p class="text-base font-medium text-slate-700 dark:text-slate-200">
-            No daily medications scheduled yet
-          </p>
-          <p class="text-sm text-slate-500 dark:text-slate-400 mt-1 max-w-sm">
-            Add daily heart or blood pressure prescriptions to get simple one-tap reminders.
-          </p>
-          <button
-            type="button"
-            onclick={() => onNavigate('medications')}
-            class="mt-4 min-h-[44px] px-5 py-2.5 bg-[#0F5C6E] hover:bg-[#0B4654] dark:bg-teal-600 dark:hover:bg-teal-500 text-white text-sm font-semibold rounded-lg transition-colors cursor-pointer"
-          >
-            Add Medication
-          </button>
-        </div>
-      {:else}
-        <ul class="divide-y divide-slate-100 dark:divide-slate-800 flex-1">
-          {#each todayDoses as item (item.key)}
-            <li class="py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-              <div class="min-w-0">
-                <div class="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
-                  <span class="text-base font-bold text-[#111C22] dark:text-slate-100">
-                    {item.medication.name}
-                  </span>
-                  <span class="text-sm font-mono tabular-nums font-medium text-[#0F5C6E] dark:text-teal-400">
-                    {item.medication.dosage}
-                  </span>
-                </div>
-                <p class="text-sm text-slate-500 dark:text-slate-400 mt-0.5">
-                  <span class="font-mono tabular-nums font-medium text-slate-700 dark:text-slate-300">
-                    {formatTime12h(item.scheduledTime)}
-                  </span>
-                  {#if item.medication.instructions}
-                    <span class="mx-1.5" aria-hidden="true">·</span>
-                    <span>{item.medication.instructions}</span>
-                  {/if}
-                </p>
-              </div>
-
-              <button
-                type="button"
-                role="checkbox"
-                aria-checked={item.isTaken}
-                onclick={() => handleToggleDoseClick(item)}
-                disabled={togglingDoseKey !== null}
-                class="min-h-[48px] px-4 py-2.5 rounded-lg text-[15px] font-semibold transition-colors flex items-center justify-center gap-2.5 whitespace-nowrap shrink-0 cursor-pointer border {item.isTaken
-                  ? 'bg-[#F0FDF4] dark:bg-emerald-950/50 text-[#15803D] dark:text-emerald-300 border-[#BBF7D0] dark:border-emerald-800 hover:bg-[#DCFCE7] dark:hover:bg-emerald-950/80'
-                  : item.isDueOrOverdue
-                    ? 'bg-[#0F5C6E] dark:bg-teal-600 text-white border-[#0F5C6E] dark:border-teal-500 hover:bg-[#0B4654] dark:hover:bg-teal-500'
-                    : 'bg-white dark:bg-[#0B1217] text-[#111C22] dark:text-slate-100 border-slate-300 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800'}"
-              >
-                <span
-                  class="w-5 h-5 rounded-full flex items-center justify-center border-2 transition-colors {item.isTaken
-                    ? 'bg-[#15803D] dark:bg-emerald-400 border-[#15803D] dark:border-emerald-400 text-white dark:text-[#0B1217]'
-                    : item.isDueOrOverdue
-                      ? 'border-white/80 bg-transparent'
-                      : 'border-slate-300 dark:border-slate-600 bg-transparent'}"
-                >
-                  {#if item.isTaken}
-                    <Icon name="check" size={12} />
-                  {/if}
-                </span>
-                {#if item.isTaken && item.takenLog}
-                  <span>Taken · {formatTime12h(item.takenLog.takenAt)}</span>
-                {:else}
-                  <span>Mark Taken</span>
-                {/if}
-              </button>
-            </li>
-          {/each}
-        </ul>
-      {/if}
-    </div>
-
-    <!-- Right 5 Cols (Desktop) / First (Mobile): Latest Reading Focal Card -->
-    <div
-      {@attach sentinelReactive()}
-      class="order-1 lg:order-2 lg:col-span-5 bg-white dark:bg-[#111B24] border border-slate-200 dark:border-slate-800 rounded-xl min-w-0 p-4 sm:p-6 flex flex-col justify-between"
-    >
-      <div class="flex flex-wrap items-baseline justify-between gap-2 pb-4 border-b border-slate-100 dark:border-slate-800">
-        <h2 class="text-lg font-bold text-[#111C22] dark:text-slate-100">Latest Reading</h2>
         {#if latestReading}
-          <span class="text-sm text-slate-500 dark:text-slate-400 font-mono tabular-nums">
-            {formatDisplayDate(latestReading.timestamp)} · {formatTime12h(latestReading.timestamp)}
-          </span>
+          <button
+            type="button"
+            onclick={() => onOpenLogModal(latestReading)}
+            aria-label="Edit latest reading"
+            class="inline-flex min-h-[44px] items-center gap-1.5 rounded-lg px-2 text-sm font-semibold text-[#0F5C6E] hover:bg-slate-100 dark:text-teal-400 dark:hover:bg-slate-800"
+          >
+            <Icon name="edit" size={16} />
+            Edit
+          </button>
         {/if}
       </div>
 
       {#if latestReading && latestCategory}
-        <div class="py-6 space-y-5 flex-1 flex flex-col justify-center">
-          <div>
-            <div class="flex flex-wrap items-baseline gap-x-2">
-              <span class="text-4xl sm:text-5xl font-bold font-mono tabular-nums tracking-tight text-[#111C22] dark:text-white">
-                {latestReading.systolic}/{latestReading.diastolic}
-              </span>
-              <span class="text-base font-medium text-slate-500 dark:text-slate-400"><TermTip term="mmHg" /></span>
-            </div>
-            <p class="mt-2 text-base font-bold {latestCategory.textColor}">
-              {latestCategory.label}
-            </p>
-            <p class="mt-1 text-sm text-slate-600 dark:text-slate-400 leading-relaxed">
-              {latestCategory.guidance}
-            </p>
+        <div class="py-4">
+          <div class="flex flex-wrap items-baseline gap-x-2">
+            <span class="text-4xl sm:text-5xl font-bold font-mono tabular-nums tracking-tight text-[#111C22] dark:text-white">
+              {latestReading.systolic}/{latestReading.diastolic}
+            </span>
+            <span class="text-base font-medium text-slate-500 dark:text-slate-400"><TermTip term="mmHg" /></span>
           </div>
+          <p class="mt-2 text-base font-bold {latestCategory.textColor}">
+            {latestCategory.label}
+          </p>
+          <p class="mt-1 text-sm text-slate-600 dark:text-slate-400 leading-relaxed">
+            {latestCategory.guidance}
+          </p>
+        </div>
+      {:else}
+        <div class="py-4">
+          <p class="text-base font-medium text-slate-700 dark:text-slate-200">
+            No blood pressure readings yet
+          </p>
+          <p class="text-sm text-slate-500 dark:text-slate-400 mt-1">
+            Select Log Reading to add your first reading.
+          </p>
+        </div>
+      {/if}
 
-          <div class="grid grid-cols-3 gap-2 sm:gap-4 pt-4 border-t border-slate-100 dark:border-slate-800">
+      <section class="py-4 border-t border-slate-100 dark:border-slate-800">
+        <h3 class="text-sm font-semibold text-[#111C22] dark:text-slate-100">This time last week</h3>
+        {#if lastWeekReading}
+          <p class="mt-1 flex flex-wrap items-baseline gap-x-2">
+            <strong class="text-xl font-mono tabular-nums text-[#111C22] dark:text-white">
+              {lastWeekReading.systolic}/{lastWeekReading.diastolic}
+            </strong>
+            <span class="text-sm text-slate-600 dark:text-slate-400"><TermTip term="mmHg" /></span>
+          </p>
+          <p class="mt-0.5 text-sm text-slate-600 dark:text-slate-400">
+            <time datetime={lastWeekReading.timestamp}>
+              {formatDisplayDate(lastWeekReading.timestamp)} · {formatTime12h(lastWeekReading.timestamp)}
+            </time>
+          </p>
+        {:else}
+          <p class="mt-1 text-sm text-slate-600 dark:text-slate-400">
+            No reading on {formatDisplayDate(lastWeekKey)}.
+          </p>
+        {/if}
+      </section>
+
+      {#if latestReading}
+        <div class="space-y-3 border-t border-slate-100 pt-4 dark:border-slate-800">
+          <div class="grid grid-cols-3 gap-2 sm:gap-4">
             <div>
               <p class="text-xs text-slate-500 dark:text-slate-400">Heart Rate</p>
               <p class="text-lg font-semibold font-mono tabular-nums text-[#111C22] dark:text-white mt-0.5">
@@ -514,60 +430,116 @@
             <span>{profile.monitorModel || formatMonitorTypeLabel(profile.monitorType)}</span>
           </p>
         </div>
-      {:else}
-        <div class="py-10 text-center flex-1 flex flex-col items-center justify-center">
-          <p class="text-base font-medium text-slate-700 dark:text-slate-200">
-            No blood pressure readings yet
-          </p>
-          <p class="text-sm text-slate-500 dark:text-slate-400 mt-1">
-            Record a reading to see your blood pressure and pulse here.
-          </p>
-        </div>
       {/if}
+    </div>
+    <div
+      {@attach sentinelReactive()}
+      class="lg:col-span-7 bg-white dark:bg-[#111B24] border border-slate-200 dark:border-slate-800 rounded-xl min-w-0 p-4 sm:p-6 flex flex-col"
+    >
+      <div class="pb-4 border-b border-slate-100 dark:border-slate-800 space-y-3">
+        <div class="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-2">
+          <div>
+            <h2 id="today-doses" tabindex="-1" class="scroll-mt-20 text-lg font-bold text-[#111C22] dark:text-slate-100">Today's medications</h2>
+            <p class="text-sm text-slate-500 dark:text-slate-400 mt-0.5 font-mono tabular-nums">
+              {takenCountToday} of {todayDoses.length} doses taken today
+              {#if adherence14.scheduled > 0}
+                <span class="mx-1.5" aria-hidden="true">·</span>
+                {adherence14.percentage}% adherence (14 days)
+              {/if}
+            </p>
+          </div>
+          {#if todayDoses.length > 0}
+            <button
+              type="button"
+              onclick={() => onNavigate('medications')}
+              class="min-h-[44px] text-sm font-medium text-[#0F5C6E] underline-offset-4 hover:underline dark:text-teal-400"
+            >
+              Manage medications
+            </button>
+          {/if}
+        </div>
 
-      <section class="py-4 border-t border-slate-100 dark:border-slate-800">
-        <h3 class="text-sm font-semibold text-[#111C22] dark:text-slate-100">This time last week</h3>
-        {#if lastWeekReading}
-          <p class="mt-1 flex flex-wrap items-baseline gap-x-2">
-            <strong class="text-xl font-mono tabular-nums text-[#111C22] dark:text-white">
-              {lastWeekReading.systolic}/{lastWeekReading.diastolic}
-            </strong>
-            <span class="text-sm text-slate-600 dark:text-slate-400"><TermTip term="mmHg" /></span>
-          </p>
-          <p class="mt-0.5 text-sm text-slate-600 dark:text-slate-400">
-            <time datetime={lastWeekReading.timestamp}>
-              {formatDisplayDate(lastWeekReading.timestamp)} · {formatTime12h(lastWeekReading.timestamp)}
-            </time>
-          </p>
-        {:else}
-          <p class="mt-1 text-sm text-slate-600 dark:text-slate-400">
-            No reading on {formatDisplayDate(lastWeekKey)}.
-          </p>
-        {/if}
-      </section>
-
-      <div class="pt-4 border-t border-slate-100 dark:border-slate-800 flex flex-wrap items-center gap-2.5">
-        <button
-          type="button"
-          onclick={() => onOpenLogModal()}
-          class="flex-1 min-h-[48px] px-5 py-2.5 bg-[#0F5C6E] hover:bg-[#0B4654] dark:bg-teal-600 dark:hover:bg-teal-500 text-white text-[15px] font-semibold rounded-lg transition-colors flex items-center justify-center gap-2 cursor-pointer"
-        >
-          <Icon name="plus" size={18} />
-          <span>Record New Reading</span>
-        </button>
-        {#if latestReading}
-          <button
-            type="button"
-            onclick={() => onOpenLogModal(latestReading)}
-            aria-label="Edit latest reading"
-            class="min-h-[48px] px-3.5 py-2.5 bg-white dark:bg-[#16222D] hover:bg-slate-50 dark:hover:bg-slate-800 text-[#111C22] dark:text-slate-100 border border-slate-300 dark:border-slate-700 text-sm font-semibold rounded-lg transition-colors inline-flex items-center justify-center gap-1.5 shrink-0 cursor-pointer"
+        {#if todayDoses.length > 0}
+          <div
+            class="h-1.5 w-full rounded-full bg-slate-100 dark:bg-slate-800 overflow-hidden"
+            role="progressbar"
+            aria-valuenow={todayProgressPct}
+            aria-valuemin={0}
+            aria-valuemax={100}
+            aria-label="Daily medication progress"
           >
-            <Icon name="edit" size={16} />
-            <span>Edit</span>
-          </button>
+            <div
+              class="h-full rounded-full transition-all duration-300 {todayProgressPct === 100
+                ? 'bg-[#15803D] dark:bg-emerald-400'
+                : 'bg-[#0F5C6E] dark:bg-teal-400'}"
+              style="width: {todayProgressPct}%"
+            ></div>
+          </div>
         {/if}
       </div>
+
+      {#if todayDoses.length === 0}
+        <div class="py-10 text-center flex-1 flex flex-col items-center justify-center">
+          <p class="text-base font-medium text-slate-700 dark:text-slate-200">
+            No daily medications scheduled yet
+          </p>
+          <p class="text-sm text-slate-500 dark:text-slate-400 mt-1 max-w-sm">
+            Manage medications to add a daily schedule.
+          </p>
+          <button
+            type="button"
+            onclick={() => onNavigate('medications')}
+            class="mt-4 min-h-[44px] px-5 py-2.5 bg-[#0F5C6E] hover:bg-[#0B4654] dark:bg-teal-600 dark:hover:bg-teal-500 text-white text-sm font-semibold rounded-lg transition-colors cursor-pointer"
+          >
+            Manage medications
+          </button>
+        </div>
+      {:else}
+        <ul class="divide-y divide-slate-100 dark:divide-slate-800 flex-1">
+          {#each todayDoses as item (item.key)}
+            <li class="grid gap-3 py-4 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center">
+              <div class="min-w-0 space-y-1">
+                <p class="flex flex-wrap items-baseline gap-x-2 wrap-anywhere">
+                  <span class="font-bold text-[#111C22] dark:text-slate-100">{item.medication.name}</span>
+                  <span class="text-sm font-medium text-slate-700 dark:text-slate-300">{item.medication.dosage}</span>
+                </p>
+                <p class="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-slate-600 dark:text-slate-400">
+                  <time datetime={item.scheduledTime} class="font-mono tabular-nums">{formatTime12h(item.scheduledTime)}</time>
+                  {#if item.takenLog}
+                    <span class="rounded-md bg-emerald-50 px-2 py-0.5 font-semibold text-emerald-800 dark:bg-emerald-950/50 dark:text-emerald-300">Taken at {formatTime12h(item.takenLog.takenAt)}</span>
+                  {:else if item.isDueOrOverdue}
+                    <span class="rounded-md bg-amber-50 px-2 py-0.5 font-semibold text-amber-900 dark:bg-amber-950/50 dark:text-amber-300">Due</span>
+                  {:else}
+                    <span>Upcoming</span>
+                  {/if}
+                </p>
+                {#if item.medication.instructions}
+                  <p class="wrap-anywhere text-sm text-slate-600 dark:text-slate-400">{item.medication.instructions}</p>
+                {/if}
+              </div>
+
+              <button
+                type="button"
+                aria-label={`${failedDoseKey === item.key ? 'Retry: ' : ''}${item.action} for ${item.medication.name}, ${item.medication.dosage}, ${formatTime12h(item.scheduledTime)}`}
+                aria-disabled={togglingDoseKey !== null}
+                onclick={() => handleToggleDoseClick(item)}
+                class="min-h-[44px] rounded-lg border px-4 py-2.5 text-sm font-semibold transition-colors aria-disabled:cursor-wait aria-disabled:opacity-60 {item.isDueOrOverdue
+                  ? 'border-[#0F5C6E] bg-[#0F5C6E] text-white hover:bg-[#0B4654] dark:border-teal-500 dark:bg-teal-600 dark:hover:bg-teal-500'
+                  : 'border-slate-300 bg-white text-[#111C22] hover:bg-slate-50 dark:border-slate-700 dark:bg-[#0B1217] dark:text-slate-100 dark:hover:bg-slate-800'}"
+              >
+                {togglingDoseKey === item.key ? 'Saving…' : failedDoseKey === item.key ? `Retry: ${item.action.toLowerCase()}` : item.action}
+              </button>
+              {#if failedDoseKey === item.key}
+                <p role="alert" class="text-sm font-medium text-red-700 dark:text-red-400 sm:col-span-2">
+                  Could not update the {formatTime12h(item.scheduledTime)} dose. Try again.
+                </p>
+              {/if}
+            </li>
+          {/each}
+        </ul>
+      {/if}
     </div>
+
   </section>
 
   <!-- 14-Day Clinical Metrics Strip (reactive + staggered scene via @staticcanvas/sentinel) -->
@@ -722,17 +694,6 @@
             ? 'Every logged or imported reading is saved safely to the local SQLite database.'
             : 'Try clearing the search box or switching back to All times of day.'}
         </p>
-        {#if readings.length === 0}
-          <div class="mt-4 flex flex-wrap items-center justify-center gap-3">
-            <button
-              type="button"
-              onclick={() => onOpenLogModal()}
-              class="min-h-[44px] px-5 py-2.5 bg-[#0F5C6E] hover:bg-[#0B4654] dark:bg-teal-600 dark:hover:bg-teal-500 text-white text-sm font-semibold rounded-lg transition-colors cursor-pointer"
-            >
-              Log First Reading
-            </button>
-          </div>
-        {/if}
       </div>
     {:else}
       <ul class="divide-y divide-slate-100 dark:divide-slate-800 lg:hidden">

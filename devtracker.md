@@ -2,9 +2,9 @@
 
 ## Handover
 
-- Updated 2026-12-28
-- Next up is E001 / T003. Compare the first screen with no readings, a recent reading, and a dose due.
-- Suggested order is daily tracking (E001), medication workflows (E002), chart review (E003), data and reporting (E004), then a final consistency pass (E005). Apply the shared checks as each task lands.
+- Updated 2027-01-02
+- Next up is E003 / T008. Start by reviewing the order of date range, view, and chart type at 320 px and desktop widths.
+- Daily tracking (E001) and medication workflows (E002) are complete. After chart review (E003), continue with data and reporting (E004), then shared controls and accessibility (E005).
 
 ## Shared acceptance checks
 
@@ -15,7 +15,7 @@
 
 ## E001 · Make daily tracking easier on mobile
 
-**Status** Active
+**Status** Complete
 
 **Done when** A person can log a reading, see it on Today immediately, and use the daily controls at narrow widths with a keyboard or touch.
 
@@ -34,8 +34,9 @@
 
 ### T003 · Clarify what needs attention on Today
 
-- [ ] Review the order and emphasis of the latest reading, last-week comparison, next dose, and reminders. Merge duplicated entry points where an equally visible route already serves the same action.
+- [x] Put the latest reading and last-week comparison first in the main cards. Show the number of doses due and the next upcoming dose above them, with a jump to the checklist.
 - **Acceptance** The first screen makes the next action clear for someone with no readings, someone reviewing a recent reading, and someone with a dose due. The comparison date, daily metrics, history, and dose controls remain reachable.
+- **2027-01-02 evidence** Chromium covered empty and recent-reading states, both reading comparisons, and due and upcoming doses at 320 px and desktop widths. The View doses link moved keyboard focus to the checklist.
 
 ### T004 · Shorten the path through Log Reading
 
@@ -50,19 +51,21 @@
 
 ## E002 · Make medication actions easier to distinguish
 
-**Status** Planned
+**Status** Complete
 
 **Done when** A person can see what is due and can tell when an action edits a medication, records a change, or marks a dose.
 
 ### T006 · Clarify the daily checklist
 
-- [ ] Make due, upcoming, and taken states scannable using text as well as colour. Keep the medication name, dose, and scheduled time together.
+- [x] Show Due, Upcoming, or Taken at beside the medication, dose, and time. Provide a named mark, undo, or retry action for the individual dose.
 - **Acceptance** A person can mark and unmark the intended dose in a multi-dose schedule. Progress and reminders update immediately, and a failed request leaves an obvious retry path.
+- **2027-01-02 evidence** A 320 px Chromium test with isolated SQLite forced a failed write, checked that progress and both dose states stayed intact, retried by touch, verified the saved time, and used the keyboard to undo it. Light, dark, and large-text layouts were checked.
 
 ### T007 · Clarify medication management
 
-- [ ] Give adding, editing, recording a change, and removing clear action labels and consistent placement. Align the field order across the related forms.
+- [x] Place Edit Details, Record Change, and Remove consistently. Share dose-time controls across forms and explain the effect of removal on dose logs and change history.
 - **Acceptance** A person can add a medication, edit its details, record a dosage or schedule change, and find the resulting history entry. Existing statuses, schedules, and remove confirmations remain available.
+- **2027-01-02 evidence** At 320 px in dark-mode Chromium with isolated SQLite, added two dose times, edited details, recorded dosage and schedule changes, paused the medication, then cancelled and confirmed removal. The change timeline was retained.
 
 ## E003 · Make Trends easier to read and adjust
 
